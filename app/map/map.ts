@@ -1,8 +1,15 @@
-export interface MapItem {
-    id: string;
-    pos: Coord;
-    label: string;
-}
+export type MapItem =
+    | { type: "point"; id: string; label: string; pos: Coord }
+    | { type: "wall"; id: string; pos: Coord[] }
+    | {
+        type: "stairs";
+        id: string;
+        startPos: Coord;
+        startHeight: number;
+        endPos: Coord;
+        endHeight: number;
+        width: number;
+    };
 
 export interface Coord {
     x: number;

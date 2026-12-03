@@ -11,20 +11,48 @@ import {
     NumberInputInput,
 } from "@/components/ui/number-input";
 
+type Tool = "point" | "wall" | "stairs";
+
 export default function Home() {
     const [newId, setNewId] = useState<number>(0);
     const [items, setItems] = useState<MapItem[]>([]);
     const [floor, setFloor] = useState<number>(1);
+    const [tool, setTool] = useState<Tool>("point");
+
+    const [wallPos, setWallPos] = useState<Coord[]>([]);
 
     const addItem = (pos: Coord) => {
-        const newItem = {
-            id: `${newId}`,
-            pos: pos,
-            label: "Point",
-        };
+        switch (tool) {
+            case "point":
+                const newPoint: MapItem = {
+                    type: "point",
+                    id: `point-${newId}`,
+                    label: `Point ${newId}`,
+                    pos,
+                };
+                setItems([...items, newPoint]);
+                break;
+            case "wall":
+                setWallPos([...wallPos, pos]);
+                break;
+            default:
+                break;
+        }
+
         setNewId(newId + 1);
-        console.log("added item", newItem);
-        setItems([...items, newItem]);
+    };
+
+    const finalizeWall = () => {
+        if (wallPos.length > 1) {
+            const newWall: MapItem = {
+                type: "wall",
+                id: `wall-${newId}`,
+                pos: wallPos,
+            };
+            setItems([...items, newWall]);
+            setNewId(newId + 1);
+        }
+        setWallPos([]);
     };
 
     return (
@@ -41,6 +69,16 @@ export default function Home() {
                         <NumberInputIncrement />
                     </NumberInputGroup>
                 </NumberInput>
+
+                <select
+                    value={tool}
+                    onChange={(e) => setTool(e.target.value as Tool)}
+                >
+                    <option value="point">Point</option>
+                    <option value="wall">Wall</option>
+                </select>
+
+                <button onClick={finalizeWall}>Finalize Wall</button>
             </header>
 
             <MapCanvas2D items={items} onClick={addItem} />
