@@ -19,7 +19,7 @@ export default function Home() {
     const [floor, setFloor] = useState<number>(1);
     const [tool, setTool] = useState<Tool>("point");
 
-    const [newWall, setNewWall] = useState<MapItem | undefined>(undefined);
+    const [newWall, setNewWall] = useState<{ type: "wall"; id: string; pos: Coord[] } | undefined>(undefined);
 
     const generateId = () => {
         const id = newId;
