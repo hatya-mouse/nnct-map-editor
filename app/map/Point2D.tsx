@@ -3,14 +3,20 @@ import { MapItem, toCanvasCoord } from "./map";
 
 const radius = 12;
 
-export default function Point2D({ item }: { item: MapItem & { type: "point" } }) {
+export default function Point2D({
+    item,
+    dimmed = false,
+}: {
+    item: MapItem & { type: "point" };
+    dimmed: boolean;
+}) {
     const canvasPos = useMemo(() => {
         return toCanvasCoord(item.pos);
     }, [item.pos]);
 
     return (
         <svg
-            className="absolute"
+            className={`pointer-events-none absolute ${dimmed && "opacity-50"}`}
             width={radius * 2}
             height={radius * 2}
             style={{

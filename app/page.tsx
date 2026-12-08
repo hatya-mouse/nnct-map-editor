@@ -19,40 +19,45 @@ export default function Home() {
     const [floor, setFloor] = useState<number>(1);
     const [tool, setTool] = useState<Tool>("point");
 
-    const [wallPos, setWallPos] = useState<Coord[]>([]);
+    const [newWall, setNewWall] = useState<MapItem | undefined>(undefined);
+
+    const generateId = () => {
+        const id = newId;
+        setNewId(newId + 1);
+        return id;
+    };
 
     const addItem = (pos: Coord) => {
         switch (tool) {
             case "point":
+                const id = generateId();
                 const newPoint: MapItem = {
                     type: "point",
-                    id: `point-${newId}`,
-                    label: `Point ${newId}`,
+                    id: `point-${id}`,
+                    label: `Point ${id}`,
                     pos,
                 };
                 setItems([...items, newPoint]);
                 break;
             case "wall":
-                setWallPos([...wallPos, pos]);
+                if (newWall === undefined) {
+                    const id = generateId();
+                    setNewWall({ type: "wall", id: `wall-${id}`, pos: [pos] });
+                } else {
+                    console.log("newWall is not undefined");
+                    setNewWall({ ...newWall, pos: [...newWall.pos, pos] });
+                }
                 break;
             default:
                 break;
         }
-
-        setNewId(newId + 1);
     };
 
     const finalizeWall = () => {
-        if (wallPos.length > 1) {
-            const newWall: MapItem = {
-                type: "wall",
-                id: `wall-${newId}`,
-                pos: wallPos,
-            };
+        if (newWall && newWall.pos.length > 1) {
             setItems([...items, newWall]);
-            setNewId(newId + 1);
         }
-        setWallPos([]);
+        setNewWall(undefined);
     };
 
     return (
@@ -81,7 +86,7 @@ export default function Home() {
                 <button onClick={finalizeWall}>Finalize Wall</button>
             </header>
 
-            <MapCanvas2D items={items} onClick={addItem} />
+            <MapCanvas2D items={items} onClick={addItem} ghostItem={newWall} />
         </main>
     );
 }
