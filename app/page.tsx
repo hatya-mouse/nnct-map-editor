@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import MapCanvas2D from "./map/MapCanvas2D";
-import { Coord, MapItem } from "./map/map";
+import { TileType, MapData, setTile } from "./map/map";
 import {
     NumberInput,
     NumberInputDecrement,
@@ -11,53 +11,29 @@ import {
     NumberInputInput,
 } from "@/components/ui/number-input";
 
-type Tool = "point" | "wall" | "stairs";
-
 export default function Home() {
-    const [newId, setNewId] = useState<number>(0);
-    const [items, setItems] = useState<MapItem[]>([]);
     const [floor, setFloor] = useState<number>(1);
-    const [tool, setTool] = useState<Tool>("point");
+    const [tool, setTool] = useState<TileType>(TileType.Floor);
 
-    const [newWall, setNewWall] = useState<{ type: "wall"; id: string; pos: Coord[] } | undefined>(undefined);
+    const [map, setMap] = useState<MapData>({
+        floors: [{
+            level: 1,
+            w: 16,
+            h: 16,
+            tiles: Array(16 * 16).fill(TileType.Empty),
+            props: [],
+            rooms: [],
+        }]
+    });
 
-    const generateId = () => {
-        const id = newId;
-        setNewId(newId + 1);
-        return id;
-    };
+    const addItem = (x: number, y: number) => {
+        const floorIndex = map.floors.findIndex(f => f.level === floor);
+        const floorData = map.floors.splice(floorIndex, 1);
+        if (floorData.length < 1) return;
 
-    const addItem = (pos: Coord) => {
-        switch (tool) {
-            case "point":
-                const id = generateId();
-                const newPoint: MapItem = {
-                    type: "point",
-                    id: `point-${id}`,
-                    label: `Point ${id}`,
-                    pos,
-                };
-                setItems([...items, newPoint]);
-                break;
-            case "wall":
-                if (newWall === undefined) {
-                    const id = generateId();
-                    setNewWall({ type: "wall", id: `wall-${id}`, pos: [pos] });
-                } else {
-                    console.log("newWall is not undefined");
-                    setNewWall({ ...newWall, pos: [...newWall.pos, pos] });
-                }
-                break;
-            default:
-                break;
-        }
-    };
+        console.log(tool);
 
-    const finalizeWall = () => {
-        if (newWall && newWall.pos.length > 1) {
-            setItems([...items, newWall]);
-        }
-        setNewWall(undefined);
+        setMap({ ...map, floors: [...map.floors, setTile(floorData[0], x, y, tool)] });
     };
 
     return (
@@ -77,16 +53,19 @@ export default function Home() {
 
                 <select
                     value={tool}
-                    onChange={(e) => setTool(e.target.value as Tool)}
+                    onChange={(e) => setTool(Number(e.target.value) as TileType)}
                 >
-                    <option value="point">Point</option>
-                    <option value="wall">Wall</option>
+                    <option value={TileType.Empty}>空白</option>
+                    <option value={TileType.Floor}>床</option>
+                    <option value={TileType.Wall}>壁</option>
                 </select>
-
-                <button onClick={finalizeWall}>Finalize Wall</button>
             </header>
 
-            <MapCanvas2D items={items} onClick={addItem} ghostItem={newWall} />
+            <MapCanvas2D
+                mapData={map}
+                level={floor}
+                onPaint={addItem}
+            />
         </main>
     );
 }
