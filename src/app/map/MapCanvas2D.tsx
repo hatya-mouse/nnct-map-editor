@@ -74,18 +74,33 @@ export default function MapCanvas2D({
             ctx.restore();
         }
 
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
         for (let x = 0; x <= floor.w; x++) {
+            if (x % 4 === 0) {
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+                ctx.lineWidth = 2;
+            } else {
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+                ctx.lineWidth = 1;
+            }
+            ctx.beginPath();
             ctx.moveTo(x * cellPx, 0);
             ctx.lineTo(x * cellPx, floor.h * cellPx);
+            ctx.stroke();
         }
+
         for (let y = 0; y <= floor.h; y++) {
+            if (y % 4 === 0) {
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+                ctx.lineWidth = 2;
+            } else {
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+                ctx.lineWidth = 1;
+            }
+            ctx.beginPath();
             ctx.moveTo(0, y * cellPx);
             ctx.lineTo(floor.w * cellPx, y * cellPx);
+            ctx.stroke();
         }
-        ctx.stroke();
 
         if (activeRectPreview) {
             const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);

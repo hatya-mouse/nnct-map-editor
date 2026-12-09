@@ -127,7 +127,8 @@ export default function Home() {
 
     return (
         <main className="w-screen h-screen flex flex-col gap-0">
-            <header className="h-12 shrink-0 px-2 py-1 flex flex-row gap-2 items-center">
+            <header className="h-12 shrink-0 px-2 py-1 flex flex-row gap-2 items-center border-b">
+                <span className="text-sm font-medium">階数</span>
                 <NumberInput
                     className="w-full max-w-48"
                     value={floor}
@@ -140,6 +141,8 @@ export default function Home() {
                     </NumberInputGroup>
                 </NumberInput>
 
+                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+
                 <select
                     value={tool}
                     onChange={(e) => setTool(Number(e.target.value) as TileType)}
@@ -149,7 +152,6 @@ export default function Home() {
                     <option value={TileType.Wall}>壁</option>
                 </select>
 
-                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
                 <div className="flex items-center gap-1" role="group" aria-label="Draw mode">
                     <Button
                         variant={drawMode === "pen" ? "default" : "outline"}
@@ -158,7 +160,7 @@ export default function Home() {
                         onClick={() => setDrawMode("pen")}
                     >
                         <PencilIcon aria-hidden data-icon="inline-start" />
-                        Pen
+                        ペン
                     </Button>
                     <Button
                         variant={drawMode === "rect" ? "default" : "outline"}
@@ -167,7 +169,7 @@ export default function Home() {
                         onClick={() => setDrawMode("rect")}
                     >
                         <SquareIcon aria-hidden data-icon="inline-start" />
-                        Rectangle
+                        四角
                     </Button>
                     <Button
                         variant={drawMode === "move" ? "default" : "outline"}
@@ -176,13 +178,10 @@ export default function Home() {
                         onClick={() => setDrawMode("move")}
                     >
                         <HandIcon aria-hidden data-icon="inline-start" />
-                        Move
+                        画面移動
                     </Button>
                 </div>
 
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                    Ctrl/⌘ + wheel to zoom · middle-drag to pan
-                </span>
                 <div className="ml-auto flex items-center gap-1" role="group" aria-label="Zoom controls">
                     <Button
                         variant="outline"
@@ -205,7 +204,6 @@ export default function Home() {
                     >
                         <PlusIcon aria-hidden />
                     </Button>
-                    <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
                     <Button
                         variant="outline"
                         size="default"
