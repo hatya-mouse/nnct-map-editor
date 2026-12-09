@@ -1,9 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type WheelEvent } from "react";
-import { MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import { DownloadIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import MapCanvas2D, { type DrawMode } from "./map/MapCanvas2D";
-import { type FloorData, type MapData, TileType, setTile, setTileRect } from "./map/map";
+import { type FloorData, type MapData, TileType, setTile, setTileRect } from "@/lib/map";
+import { saveMapToJson } from "@/lib/serialization";
 import { Button } from "@/components/ui/button";
 import {
     NumberInput,
@@ -203,6 +204,17 @@ export default function Home() {
                     >
                         <RotateCcwIcon aria-hidden data-icon="inline-start" />
                         Reset
+                    </Button>
+                    <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+                    <Button
+                        variant="outline"
+                        size="default"
+                        onClick={() => {
+                            saveMapToJson(map);
+                        }}
+                    >
+                        <DownloadIcon aria-hidden data-icon="inline-start" />
+                        Save JSON
                     </Button>
                 </div>
             </header>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MapData, TileType } from "./map";
+import { MapData, TileType } from "@/lib/map";
 
 export type DrawMode = "pen" | "rect";
 
