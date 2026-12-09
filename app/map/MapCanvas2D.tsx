@@ -1,5 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapData, TileType } from "./map";
+
+export type DrawMode = "pen" | "rect";
+
+interface CellCoord {
+    x: number;
+    y: number;
+}
 
 const TILE_COLORS: Record<TileType, string> = {
     [TileType.Empty]: "#1e1e1e",
@@ -11,18 +18,27 @@ export default function MapCanvas2D({
     mapData,
     level = 1,
     cellPx = 16,
+    drawMode = "pen",
+    activeTile = TileType.Floor,
     onPaint = () => { },
+    onPaintRect = () => { },
 }: {
     mapData: MapData;
     level?: number;
     cellPx?: number;
-    onPaint?: (x: number, z: number) => void;
+    drawMode?: DrawMode;
+    activeTile?: TileType;
+    onPaint?: (x: number, y: number) => void;
+    onPaintRect?: (x1: number, y1: number, x2: number, y2: number) => void;
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isDrawingRef = useRef(false);
-    const lastCellRef = useRef<{ x: number; z: number } | null>(null);
+    const lastCellRef = useRef<CellCoord | null>(null);
+    const rectDragRef = useRef<{ start: CellCoord; end: CellCoord } | null>(null);
+    const [rectPreview, setRectPreview] = useState<{ start: CellCoord; end: CellCoord } | null>(null);
 
     const floor = mapData.floors.find((f) => f.level === level) ?? mapData.floors[0];
+    const activeRectPreview = drawMode === "rect" ? rectPreview : null;
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -32,12 +48,30 @@ export default function MapCanvas2D({
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        for (let z = 0; z < floor.h; z++) {
+        for (let y = 0; y < floor.h; y++) {
             for (let x = 0; x < floor.w; x++) {
-                const tile = floor.tiles[z * floor.w + x] ?? TileType.Empty;
+                const tile = floor.tiles[y * floor.w + x] ?? TileType.Empty;
                 ctx.fillStyle = TILE_COLORS[tile];
-                ctx.fillRect(x * cellPx, z * cellPx, cellPx, cellPx);
+                ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
             }
+        }
+
+        if (activeRectPreview) {
+            const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
+            const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
+            const minY = Math.min(activeRectPreview.start.y, activeRectPreview.end.y);
+            const maxY = Math.max(activeRectPreview.start.y, activeRectPreview.end.y);
+
+            ctx.save();
+            ctx.globalAlpha = 0.65;
+            ctx.fillStyle = TILE_COLORS[activeTile];
+            ctx.fillRect(
+                minX * cellPx,
+                minY * cellPx,
+                (maxX - minX + 1) * cellPx,
+                (maxY - minY + 1) * cellPx,
+            );
+            ctx.restore();
         }
 
         ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
@@ -47,46 +81,113 @@ export default function MapCanvas2D({
             ctx.moveTo(x * cellPx, 0);
             ctx.lineTo(x * cellPx, floor.h * cellPx);
         }
-        for (let z = 0; z <= floor.h; z++) {
-            ctx.moveTo(0, z * cellPx);
-            ctx.lineTo(floor.w * cellPx, z * cellPx);
+        for (let y = 0; y <= floor.h; y++) {
+            ctx.moveTo(0, y * cellPx);
+            ctx.lineTo(floor.w * cellPx, y * cellPx);
         }
         ctx.stroke();
-    }, [floor, cellPx]);
+
+        if (activeRectPreview) {
+            const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
+            const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
+            const minY = Math.min(activeRectPreview.start.y, activeRectPreview.end.y);
+            const maxY = Math.max(activeRectPreview.start.y, activeRectPreview.end.y);
+
+            ctx.save();
+            ctx.strokeStyle = "#3b82f6";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(
+                minX * cellPx + 1,
+                minY * cellPx + 1,
+                (maxX - minX + 1) * cellPx - 2,
+                (maxY - minY + 1) * cellPx - 2,
+            );
+            ctx.restore();
+        }
+    }, [floor, cellPx, activeRectPreview, activeTile]);
 
     if (!floor) return null;
 
-    const emitCell = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const getCellFromEvent = (e: React.PointerEvent<HTMLCanvasElement>): CellCoord => {
         const rect = e.currentTarget.getBoundingClientRect();
         const scaleX = e.currentTarget.width / rect.width;
         const scaleY = e.currentTarget.height / rect.height;
 
-        const x = Math.floor(((e.clientX - rect.left) * scaleX) / cellPx);
-        const z = Math.floor(((e.clientY - rect.top) * scaleY) / cellPx);
+        return {
+            x: Math.floor(((e.clientX - rect.left) * scaleX) / cellPx),
+            y: Math.floor(((e.clientY - rect.top) * scaleY) / cellPx),
+        };
+    };
 
-        if (x < 0 || x >= floor.w || z < 0 || z >= floor.h) return;
-        if (lastCellRef.current?.x === x && lastCellRef.current?.z === z) return;
+    const clampCell = ({ x, y }: CellCoord): CellCoord => ({
+        x: Math.max(0, Math.min(floor.w - 1, x)),
+        y: Math.max(0, Math.min(floor.h - 1, y)),
+    });
 
-        lastCellRef.current = { x, z };
-        onPaint(x, z);
+    const isInsideBounds = ({ x, y }: CellCoord) =>
+        x >= 0 && x < floor.w && y >= 0 && y < floor.h;
+
+    const emitCell = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        const cell = getCellFromEvent(e);
+        if (!isInsideBounds(cell)) return;
+        if (lastCellRef.current?.x === cell.x && lastCellRef.current?.y === cell.y) return;
+
+        lastCellRef.current = cell;
+        onPaint(cell.x, cell.y);
     };
 
     const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
         // Do not accept right-clicks or other buttons
         if (e.button !== 0) return;
+
+        if (drawMode === "rect") {
+            const start = getCellFromEvent(e);
+            if (!isInsideBounds(start)) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const nextRect = { start, end: start };
+            rectDragRef.current = nextRect;
+            setRectPreview(nextRect);
+            return;
+        }
+
         e.currentTarget.setPointerCapture(e.pointerId);
         isDrawingRef.current = true;
         emitCell(e);
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        if (drawMode === "rect") {
+            const currentRect = rectDragRef.current;
+            if (!currentRect) return;
+            const nextEnd = clampCell(getCellFromEvent(e));
+            if (currentRect.end.x === nextEnd.x && currentRect.end.y === nextEnd.y) return;
+
+            const nextRect = { start: currentRect.start, end: nextEnd };
+            rectDragRef.current = nextRect;
+            setRectPreview(nextRect);
+            return;
+        }
+
         if (!isDrawingRef.current) return;
         emitCell(e);
     };
 
-    const stopDrawing = () => {
+    const finishDrawing = () => {
+        if (rectDragRef.current) {
+            const { start, end } = rectDragRef.current;
+            rectDragRef.current = null;
+            setRectPreview(null);
+            onPaintRect(start.x, start.y, end.x, end.y);
+        }
         isDrawingRef.current = false;
         lastCellRef.current = null;
+    };
+
+    const cancelDrawing = () => {
+        isDrawingRef.current = false;
+        lastCellRef.current = null;
+        rectDragRef.current = null;
+        setRectPreview(null);
     };
 
     return (
@@ -96,8 +197,9 @@ export default function MapCanvas2D({
             height={floor.h * cellPx}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={stopDrawing}
-            onPointerCancel={stopDrawing}
+            onPointerUp={finishDrawing}
+            onPointerCancel={cancelDrawing}
+            onLostPointerCapture={cancelDrawing}
             className="block cursor-crosshair touch-none border border-zinc-700"
         />
     );
