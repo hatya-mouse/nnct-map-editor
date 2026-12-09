@@ -111,11 +111,18 @@ export default function MapCanvas2D({
             ctx.save();
             ctx.strokeStyle = "#3b82f6";
             ctx.lineWidth = 2;
+            ctx.font = "14px sans-serif";
+            ctx.fillStyle = "#ffffff";
             ctx.strokeRect(
                 minX * cellPx + 1,
                 minY * cellPx + 1,
                 (maxX - minX + 1) * cellPx - 2,
                 (maxY - minY + 1) * cellPx - 2,
+            );
+            ctx.fillText(
+                `${(maxX - minX) * 0.25 + 0.25}m x ${(maxY - minY) * 0.25 + 0.25}m`,
+                minX * cellPx + 4,
+                (maxY + 1) * cellPx - 4,
             );
             ctx.restore();
         }

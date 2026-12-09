@@ -127,7 +127,7 @@ export default function Home() {
 
     return (
         <main className="w-screen h-screen flex flex-col gap-0">
-            <header className="h-12 shrink-0 px-2 py-1 flex flex-row gap-2 items-center border-b">
+            <header className="px-2 py-1 flex flex-row flex-wrap gap-2 items-center border-b bg-zinc-100">
                 <span className="text-sm font-medium">階数</span>
                 <NumberInput
                     className="w-full max-w-48"
@@ -152,79 +152,77 @@ export default function Home() {
                     <option value={TileType.Wall}>壁</option>
                 </select>
 
-                <div className="flex items-center gap-1" role="group" aria-label="Draw mode">
-                    <Button
-                        variant={drawMode === "pen" ? "default" : "outline"}
-                        size="default"
-                        aria-pressed={drawMode === "pen"}
-                        onClick={() => setDrawMode("pen")}
-                    >
-                        <PencilIcon aria-hidden data-icon="inline-start" />
-                        ペン
-                    </Button>
-                    <Button
-                        variant={drawMode === "rect" ? "default" : "outline"}
-                        size="default"
-                        aria-pressed={drawMode === "rect"}
-                        onClick={() => setDrawMode("rect")}
-                    >
-                        <SquareIcon aria-hidden data-icon="inline-start" />
-                        四角
-                    </Button>
-                    <Button
-                        variant={drawMode === "move" ? "default" : "outline"}
-                        size="default"
-                        aria-pressed={drawMode === "move"}
-                        onClick={() => setDrawMode("move")}
-                    >
-                        <HandIcon aria-hidden data-icon="inline-start" />
-                        画面移動
-                    </Button>
-                </div>
+                <Button
+                    variant={drawMode === "pen" ? "default" : "outline"}
+                    size="default"
+                    aria-pressed={drawMode === "pen"}
+                    onClick={() => setDrawMode("pen")}
+                >
+                    <PencilIcon aria-hidden data-icon="inline-start" />
+                    ペン
+                </Button>
+                <Button
+                    variant={drawMode === "rect" ? "default" : "outline"}
+                    size="default"
+                    aria-pressed={drawMode === "rect"}
+                    onClick={() => setDrawMode("rect")}
+                >
+                    <SquareIcon aria-hidden data-icon="inline-start" />
+                    四角
+                </Button>
+                <Button
+                    variant={drawMode === "move" ? "default" : "outline"}
+                    size="default"
+                    aria-pressed={drawMode === "move"}
+                    onClick={() => setDrawMode("move")}
+                >
+                    <HandIcon aria-hidden data-icon="inline-start" />
+                    画面移動
+                </Button>
 
-                <div className="ml-auto flex items-center gap-1" role="group" aria-label="Zoom controls">
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        aria-label="Zoom out"
-                        disabled={cellPx <= MIN_CELL_PX}
-                        onClick={() => zoomTo(Math.round(cellPx / ZOOM_STEP_FACTOR))}
-                    >
-                        <MinusIcon aria-hidden />
-                    </Button>
-                    <span className="w-12 text-center text-sm tabular-nums">
-                        {Math.round((cellPx / DEFAULT_CELL_PX) * 100)}%
-                    </span>
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        aria-label="Zoom in"
-                        disabled={cellPx >= MAX_CELL_PX}
-                        onClick={() => zoomTo(Math.round(cellPx * ZOOM_STEP_FACTOR))}
-                    >
-                        <PlusIcon aria-hidden />
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="default"
-                        disabled={cellPx === DEFAULT_CELL_PX}
-                        onClick={() => zoomTo(DEFAULT_CELL_PX)}
-                    >
-                        <RotateCcwIcon aria-hidden data-icon="inline-start" />
-                        Reset
-                    </Button>
-                    <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
-                    <Button
-                        variant="outline"
-                        size="default"
-                        onClick={() => {
-                            saveMapToJson(map);
-                        }}
-                    >
-                        <DownloadIcon aria-hidden data-icon="inline-start" />
-                        Save JSON
-                    </Button>
-                </div>
+                <div className="flex-1" />
+
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Zoom out"
+                    disabled={cellPx <= MIN_CELL_PX}
+                    onClick={() => zoomTo(Math.round(cellPx / ZOOM_STEP_FACTOR))}
+                >
+                    <MinusIcon aria-hidden />
+                </Button>
+                <span className="w-12 text-center text-sm tabular-nums">
+                    {Math.round((cellPx / DEFAULT_CELL_PX) * 100)}%
+                </span>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Zoom in"
+                    disabled={cellPx >= MAX_CELL_PX}
+                    onClick={() => zoomTo(Math.round(cellPx * ZOOM_STEP_FACTOR))}
+                >
+                    <PlusIcon aria-hidden />
+                </Button>
+                <Button
+                    variant="outline"
+                    size="default"
+                    disabled={cellPx === DEFAULT_CELL_PX}
+                    onClick={() => zoomTo(DEFAULT_CELL_PX)}
+                >
+                    <RotateCcwIcon aria-hidden data-icon="inline-start" />
+                    Reset
+                </Button>
+                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+                <Button
+                    variant="outline"
+                    size="default"
+                    onClick={() => {
+                        saveMapToJson(map);
+                    }}
+                >
+                    <DownloadIcon aria-hidden data-icon="inline-start" />
+                    Save JSON
+                </Button>
             </header>
 
             <div
