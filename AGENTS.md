@@ -141,3 +141,12 @@ The repository must contain sufficient documentation for a different agent or de
 - Keep setup instructions and development commands current.
 - Record important architectural decisions in the repository.
 - Ensure that another agent can understand the current state without access to the previous agent's conversation.
+
+## 10. Documenting
+
+You should take note of the architecture and your important decisions when it seems needed.
+
+- Documents written for agents are stored in `.agents/` directory.
+- Put notes for important decision in `.agents/decisions/`.
+- Put notes for architecture in `.agents/architecture/`.
+- When you need to create other type of notees, please ask the human developer where the note should beside.
