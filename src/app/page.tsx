@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type WheelEvent } from "react";
-import { DownloadIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import { DownloadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import MapCanvas2D, { type DrawMode } from "./map/MapCanvas2D";
 import { type FloorData, type MapData, TileType, setTile, setTileRect } from "@/lib/map";
 import { saveMapToJson } from "@/lib/serialization";
@@ -105,7 +105,8 @@ export default function Home() {
     };
 
     const handlePanStart = (event: React.PointerEvent<HTMLDivElement>) => {
-        if (event.button !== 1) return;
+        const isPanButton = event.button === 1 || (drawMode === "move" && event.button === 0);
+        if (!isPanButton) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         panRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
@@ -167,6 +168,15 @@ export default function Home() {
                     >
                         <SquareIcon aria-hidden data-icon="inline-start" />
                         Rectangle
+                    </Button>
+                    <Button
+                        variant={drawMode === "move" ? "default" : "outline"}
+                        size="default"
+                        aria-pressed={drawMode === "move"}
+                        onClick={() => setDrawMode("move")}
+                    >
+                        <HandIcon aria-hidden data-icon="inline-start" />
+                        Move
                     </Button>
                 </div>
 

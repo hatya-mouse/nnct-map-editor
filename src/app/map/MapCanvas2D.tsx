@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MapData, TileType } from "@/lib/map";
 
-export type DrawMode = "pen" | "rect";
+export type DrawMode = "pen" | "rect" | "move";
 
 interface CellCoord {
     x: number;
@@ -138,7 +138,7 @@ export default function MapCanvas2D({
 
     const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
         // Do not accept right-clicks or other buttons
-        if (e.button !== 0) return;
+        if (e.button !== 0 || drawMode === "move") return;
 
         if (drawMode === "rect") {
             const start = getCellFromEvent(e);
@@ -200,7 +200,7 @@ export default function MapCanvas2D({
             onPointerUp={finishDrawing}
             onPointerCancel={cancelDrawing}
             onLostPointerCapture={cancelDrawing}
-            className="block cursor-crosshair touch-none border border-zinc-700"
+            className={`block touch-none border border-zinc-700 ${drawMode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
         />
     );
 }
