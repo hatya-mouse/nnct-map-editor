@@ -2,26 +2,22 @@
 
 import { useLayoutEffect, useRef, useState, type WheelEvent } from "react";
 import { DownloadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
-import MapCanvas2D, { type DrawMode } from "./map/MapCanvas2D";
-import { type FloorData, type MapData, TileType, setTile, setTileRect } from "@/lib/map";
+import MapCanvas2D, { type DrawMode } from "../components/map/MapCanvas2D";
+import { type MapData, TileType, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
+import MapSizeInputs from "../components/map/MapSizeInputs";
 import { saveMapToJson } from "@/lib/serialization";
 import { Button } from "@/components/ui/button";
-import {
-    NumberInput,
-    NumberInputDecrement,
-    NumberInputGroup,
-    NumberInputIncrement,
-    NumberInputInput,
-} from "@/components/ui/number-input";
 import { Separator } from "@/components/ui/separator";
 
 const DEFAULT_CELL_PX = 16;
 const MIN_CELL_PX = 4;
 const MAX_CELL_PX = 96;
 const ZOOM_STEP_FACTOR = 1.25;
+const MIN_FLOOR = -10;
+const MAX_FLOOR = 9;
 
 export default function Home() {
-    const [floor, setFloor] = useState<number>(1);
+    const [floor, setFloor] = useState<number>(0);
     const [tool, setTool] = useState<TileType>(TileType.Floor);
     const [drawMode, setDrawMode] = useState<DrawMode>("pen");
     const [cellPx, setCellPx] = useState(DEFAULT_CELL_PX);
@@ -36,29 +32,32 @@ export default function Home() {
     const panRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
 
     const [map, setMap] = useState<MapData>({
+        w: 16,
+        h: 16,
         floors: [{
-            level: 1,
-            w: 16,
-            h: 16,
+            level: 0,
             tiles: Array(16 * 16).fill(TileType.Empty),
             props: [],
             rooms: [],
-        }]
+        }],
     });
 
-    const updateCurrentFloor = (updater: (currentFloor: FloorData) => FloorData) => {
-        setMap((prev) => ({
-            ...prev,
-            floors: prev.floors.map((f) => (f.level === floor ? updater(f) : f)),
-        }));
+    const activeFloor = map.floors.find((f) => f.level === floor) ?? map.floors[0];
+
+    const changeFloor = (nextFloor: number) => {
+        const clamped = Math.min(MAX_FLOOR, Math.max(MIN_FLOOR, nextFloor));
+        setFloor(clamped);
+        setMap((prev) => ensureFloor(prev, clamped));
     };
 
     const addItem = (x: number, y: number) => {
-        updateCurrentFloor((currentFloor) => setTile(currentFloor, x, y, tool));
+        if (!activeFloor) return;
+        setMap((prev) => setTile(prev, activeFloor.level, x, y, tool));
     };
 
     const addRect = (x1: number, y1: number, x2: number, y2: number) => {
-        updateCurrentFloor((currentFloor) => setTileRect(currentFloor, x1, y1, x2, y2, tool));
+        if (!activeFloor) return;
+        setMap((prev) => setTileRect(prev, activeFloor.level, x1, y1, x2, y2, tool));
     };
 
     const zoomTo = (nextCellPx: number, anchorX?: number, anchorY?: number) => {
@@ -129,17 +128,36 @@ export default function Home() {
         <main className="w-screen h-screen flex flex-col gap-0">
             <header className="px-2 py-1 flex flex-row flex-wrap gap-2 items-center border-b bg-zinc-100">
                 <span className="text-sm font-medium">階数</span>
-                <NumberInput
-                    className="w-full max-w-48"
-                    value={floor}
-                    onValueChange={({ value }) => setFloor(parseInt(value))}
+
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Decrement Floor"
+                    disabled={floor <= MIN_FLOOR}
+                    onClick={() => changeFloor(floor - 1)}
                 >
-                    <NumberInputGroup>
-                        <NumberInputDecrement />
-                        <NumberInputInput />
-                        <NumberInputIncrement />
-                    </NumberInputGroup>
-                </NumberInput>
+                    <MinusIcon aria-hidden />
+                </Button>
+                <span className="w-12 text-center text-sm tabular-nums">
+                    {(floor >= 0 ? floor + 1 : floor) ?? "-"}
+                </span>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Increment Floor"
+                    disabled={floor >= MAX_FLOOR}
+                    onClick={() => changeFloor(floor + 1)}
+                >
+                    <PlusIcon aria-hidden />
+                </Button>
+
+                <MapSizeInputs
+                    width={map.w}
+                    height={map.h}
+                    onResize={(nextW, nextH) => {
+                        setMap((prev) => resizeMap(prev, nextW, nextH));
+                    }}
+                />
 
                 <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
 

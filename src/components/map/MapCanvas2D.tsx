@@ -16,7 +16,7 @@ const TILE_COLORS: Record<TileType, string> = {
 
 export default function MapCanvas2D({
     mapData,
-    level = 1,
+    level = 0,
     cellPx = 16,
     drawMode = "pen",
     activeTile = TileType.Floor,
@@ -48,9 +48,9 @@ export default function MapCanvas2D({
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        for (let y = 0; y < floor.h; y++) {
-            for (let x = 0; x < floor.w; x++) {
-                const tile = floor.tiles[y * floor.w + x] ?? TileType.Empty;
+        for (let y = 0; y < mapData.h; y++) {
+            for (let x = 0; x < mapData.w; x++) {
+                const tile = floor.tiles[y * mapData.w + x] ?? TileType.Empty;
                 ctx.fillStyle = TILE_COLORS[tile];
                 ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
             }
@@ -74,7 +74,7 @@ export default function MapCanvas2D({
             ctx.restore();
         }
 
-        for (let x = 0; x <= floor.w; x++) {
+        for (let x = 0; x <= mapData.w; x++) {
             if (x % 4 === 0) {
                 ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
                 ctx.lineWidth = 2;
@@ -84,11 +84,11 @@ export default function MapCanvas2D({
             }
             ctx.beginPath();
             ctx.moveTo(x * cellPx, 0);
-            ctx.lineTo(x * cellPx, floor.h * cellPx);
+            ctx.lineTo(x * cellPx, mapData.h * cellPx);
             ctx.stroke();
         }
 
-        for (let y = 0; y <= floor.h; y++) {
+        for (let y = 0; y <= mapData.h; y++) {
             if (y % 4 === 0) {
                 ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
                 ctx.lineWidth = 2;
@@ -98,7 +98,7 @@ export default function MapCanvas2D({
             }
             ctx.beginPath();
             ctx.moveTo(0, y * cellPx);
-            ctx.lineTo(floor.w * cellPx, y * cellPx);
+            ctx.lineTo(mapData.w * cellPx, y * cellPx);
             ctx.stroke();
         }
 
@@ -126,7 +126,7 @@ export default function MapCanvas2D({
             );
             ctx.restore();
         }
-    }, [floor, cellPx, activeRectPreview, activeTile]);
+    }, [floor, mapData.w, mapData.h, cellPx, activeRectPreview, activeTile]);
 
     if (!floor) return null;
 
@@ -142,12 +142,12 @@ export default function MapCanvas2D({
     };
 
     const clampCell = ({ x, y }: CellCoord): CellCoord => ({
-        x: Math.max(0, Math.min(floor.w - 1, x)),
-        y: Math.max(0, Math.min(floor.h - 1, y)),
+        x: Math.max(0, Math.min(mapData.w - 1, x)),
+        y: Math.max(0, Math.min(mapData.h - 1, y)),
     });
 
     const isInsideBounds = ({ x, y }: CellCoord) =>
-        x >= 0 && x < floor.w && y >= 0 && y < floor.h;
+        x >= 0 && x < mapData.w && y >= 0 && y < mapData.h;
 
     const emitCell = (e: React.PointerEvent<HTMLCanvasElement>) => {
         const cell = getCellFromEvent(e);
@@ -215,8 +215,8 @@ export default function MapCanvas2D({
     return (
         <canvas
             ref={canvasRef}
-            width={floor.w * cellPx}
-            height={floor.h * cellPx}
+            width={mapData.w * cellPx}
+            height={mapData.h * cellPx}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={finishDrawing}
