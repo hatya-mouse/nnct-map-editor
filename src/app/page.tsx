@@ -228,7 +228,7 @@ export default function Home() {
                     onClick={() => zoomTo(DEFAULT_CELL_PX)}
                 >
                     <RotateCcwIcon aria-hidden data-icon="inline-start" />
-                    Reset
+                    ズームをリセット
                 </Button>
                 <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
                 <Button
@@ -239,7 +239,7 @@ export default function Home() {
                     }}
                 >
                     <DownloadIcon aria-hidden data-icon="inline-start" />
-                    Save JSON
+                    JSONに保存
                 </Button>
             </header>
 
