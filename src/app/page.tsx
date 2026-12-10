@@ -1,11 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type WheelEvent } from "react";
-import { DownloadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type WheelEvent } from "react";
+import { DownloadIcon, UploadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import MapCanvas2D, { type DrawMode } from "../components/map/MapCanvas2D";
 import { type MapData, TileType, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
 import MapSizeInputs from "../components/map/MapSizeInputs";
-import { saveMapToJson } from "@/lib/serialization";
+import { saveMapToJson, loadMapFromJson } from "@/lib/serialization";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
@@ -15,6 +15,15 @@ const MAX_CELL_PX = 96;
 const ZOOM_STEP_FACTOR = 1.25;
 const MIN_FLOOR = -10;
 const MAX_FLOOR = 9;
+const DEFAULT_MAP_SIZE = 16;
+
+function hasMapEdits(map: MapData): boolean {
+    if (map.w !== DEFAULT_MAP_SIZE || map.h !== DEFAULT_MAP_SIZE) return true;
+    if (map.floors.length > 1 || map.floors[0]?.level !== 0) return true;
+    return map.floors.some(
+        (f) => f.tiles.some((t) => t !== TileType.Empty) || f.props.length > 0 || f.rooms.length > 0,
+    );
+}
 
 export default function Home() {
     const [floor, setFloor] = useState<number>(0);
@@ -22,6 +31,7 @@ export default function Home() {
     const [drawMode, setDrawMode] = useState<DrawMode>("pen");
     const [cellPx, setCellPx] = useState(DEFAULT_CELL_PX);
     const viewportRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const pendingZoomRef = useRef<{
         contentX: number;
         contentY: number;
@@ -48,6 +58,29 @@ export default function Home() {
         const clamped = Math.min(MAX_FLOOR, Math.max(MIN_FLOOR, nextFloor));
         setFloor(clamped);
         setMap((prev) => ensureFloor(prev, clamped));
+    };
+
+    const handleLoadFile = async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+
+        try {
+            const loaded = await loadMapFromJson(file);
+            if (hasMapEdits(map) && !window.confirm("現在のマップへの変更は失われます。読み込みますか？")) {
+                return;
+            }
+            const nextFloor = loaded.floors.some((f) => f.level === floor)
+                ? floor
+                : loaded.floors.some((f) => f.level === 0)
+                    ? 0
+                    : loaded.floors[0].level;
+            setMap(loaded);
+            setFloor(nextFloor);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "マップの読み込みに失敗しました。";
+            window.alert(`JSONの読み込みに失敗しました: ${message}`);
+        }
     };
 
     const addItem = (x: number, y: number) => {
@@ -239,7 +272,23 @@ export default function Home() {
                     }}
                 >
                     <DownloadIcon aria-hidden data-icon="inline-start" />
-                    JSONに保存
+                </Button>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={handleLoadFile}
+                />
+                <Button
+                    variant="outline"
+                    size="default"
+                    aria-label="JSONを読み込む"
+                    onClick={() => {
+                        fileInputRef.current?.click();
+                    }}
+                >
+                    <UploadIcon aria-hidden data-icon="inline-start" />
                 </Button>
             </header>
 
