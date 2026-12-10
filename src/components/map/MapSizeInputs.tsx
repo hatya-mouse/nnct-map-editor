@@ -39,7 +39,7 @@ function DimensionField({ label, value, onCommit }: DimensionFieldProps) {
             </label>
             <NumberInput
                 id={inputId}
-                className="w-28"
+                className="w-32"
                 min={MIN_MAP_SIZE}
                 max={MAX_MAP_SIZE}
                 step={1}
