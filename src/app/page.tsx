@@ -1,9 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ChangeEvent, type WheelEvent } from "react";
-import { DownloadIcon, UploadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import { DownloadIcon, UploadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon, CuboidIcon } from "lucide-react";
 import MapCanvas2D, { type DrawMode } from "../components/map/MapCanvas2D";
-import { type MapData, TileType, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
+import { type MapData, TileType, addRoom, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
 import MapSizeInputs from "../components/map/MapSizeInputs";
 import { saveMapToJson, loadMapFromJson } from "@/lib/serialization";
 import { Button } from "@/components/ui/button";
@@ -89,8 +89,14 @@ export default function Home() {
     };
 
     const addRect = (x1: number, y1: number, x2: number, y2: number) => {
+
         if (!activeFloor) return;
-        setMap((prev) => setTileRect(prev, activeFloor.level, x1, y1, x2, y2, tool));
+        if (drawMode === "rect") {
+            setMap((prev) => setTileRect(prev, activeFloor.level, x1, y1, x2, y2, tool));
+        } else if (drawMode === "room") {
+            const newRoomName = window.prompt("部屋の名前を入力してください。", "新しい部屋") ?? "Room";
+            setMap((prev) => addRoom(prev, activeFloor.level, x1, y1, x2, y2, newRoomName, newRoomName));
+        }
     };
 
     const zoomTo = (nextCellPx: number, anchorX?: number, anchorY?: number) => {
@@ -229,6 +235,15 @@ export default function Home() {
                 >
                     <HandIcon aria-hidden data-icon="inline-start" />
                     画面移動
+                </Button>
+                <Button
+                    variant={drawMode === "room" ? "default" : "outline"}
+                    size="default"
+                    aria-pressed={drawMode === "room"}
+                    onClick={() => setDrawMode("room")}
+                >
+                    <CuboidIcon aria-hidden data-icon="inline-start" />
+                    部屋
                 </Button>
 
                 <div className="flex-1" />

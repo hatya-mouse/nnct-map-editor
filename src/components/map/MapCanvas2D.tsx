@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MapData, TileType } from "@/lib/map";
 
-export type DrawMode = "pen" | "rect" | "move";
+export type DrawMode = "pen" | "rect" | "move" | "room";
 
 interface CellCoord {
     x: number;
@@ -38,7 +38,7 @@ export default function MapCanvas2D({
     const [rectPreview, setRectPreview] = useState<{ start: CellCoord; end: CellCoord } | null>(null);
 
     const floor = mapData.floors.find((f) => f.level === level) ?? mapData.floors[0];
-    const activeRectPreview = drawMode === "rect" ? rectPreview : null;
+    const activeRectPreview = drawMode === "rect" || drawMode === "room" ? rectPreview : null;
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -162,7 +162,7 @@ export default function MapCanvas2D({
         // Do not accept right-clicks or other buttons
         if (e.button !== 0 || drawMode === "move") return;
 
-        if (drawMode === "rect") {
+        if (drawMode === "rect" || drawMode === "room") {
             const start = getCellFromEvent(e);
             if (!isInsideBounds(start)) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -178,7 +178,7 @@ export default function MapCanvas2D({
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-        if (drawMode === "rect") {
+        if (drawMode === "rect" || drawMode === "room") {
             const currentRect = rectDragRef.current;
             if (!currentRect) return;
             const nextEnd = clampCell(getCellFromEvent(e));

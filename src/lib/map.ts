@@ -187,3 +187,23 @@ export function setTileRect(
         return changed ? { ...floor, tiles: nextTiles } : floor;
     });
 }
+
+export function addRoom(map: MapData, level: number, x1: number, y1: number, x2: number, y2: number, id: string, name: string): MapData {
+    return updateFloor(map, level, (floor) => {
+        const minX = Math.max(0, Math.min(x1, x2));
+        const maxX = Math.min(map.w - 1, Math.max(x1, x2));
+        const minY = Math.max(0, Math.min(y1, y2));
+        const maxY = Math.min(map.h - 1, Math.max(y1, y2));
+        if (minX > maxX || minY > maxY) return floor;
+
+        const newRoom: RoomData = {
+            id,
+            name,
+            x: minX,
+            y: minY,
+            w: maxX - minX + 1,
+            h: maxY - minY + 1,
+        };
+        return { ...floor, rooms: [...floor.rooms, newRoom] };
+    });
+}
