@@ -42,6 +42,7 @@ export default function Home() {
         floors: [{
             level: 0,
             tiles: Array(16 * 16).fill(TileType.Empty),
+            tileColors: Array(16 * 16).fill(null),
             props: [],
             rooms: [],
         }],

@@ -10,6 +10,7 @@ import {
 
 const VALID_TILES = new Set<number>(Object.values(TileType));
 const VALID_DIRECTIONS = new Set<number>([0, 1, 2, 3]);
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -106,7 +107,7 @@ function parseFloor(raw: unknown, mapW: number, mapH: number, index: number): Fl
     if (!isRecord(raw)) {
         throw new Error(`Invalid floor object at index ${index}.`);
     }
-    const { level, tiles, props, rooms } = raw;
+    const { level, tiles, tileColors, props, rooms } = raw;
     if (typeof level !== "number" || !Number.isInteger(level)) {
         throw new Error(`Invalid floor level at index ${index}.`);
     }
@@ -122,6 +123,19 @@ function parseFloor(raw: unknown, mapW: number, mapH: number, index: number): Fl
         return tile as TileType;
     });
 
+    if (!Array.isArray(tileColors) || tileColors.length !== mapW * mapH) {
+        throw new Error(
+            `Invalid tileColors array length on floor ${level}: expected ${mapW * mapH}.`,
+        );
+    }
+    const parsedTileColors: (string | null)[] = tileColors.map((color, colorIdx) => {
+        if (color === null) return null;
+        if (typeof color !== "string" || !HEX_COLOR_PATTERN.test(color)) {
+            throw new Error(`Invalid tileColor value on floor ${level} at index ${colorIdx}.`);
+        }
+        return color;
+    });
+
     if (!Array.isArray(props) || !Array.isArray(rooms)) {
         throw new Error(`Floor ${level} must include props and rooms arrays.`);
     }
@@ -129,6 +143,7 @@ function parseFloor(raw: unknown, mapW: number, mapH: number, index: number): Fl
     return {
         level,
         tiles: parsedTiles,
+        tileColors: parsedTileColors,
         props: props.map((prop, propIdx) => parseProp(prop, mapW, mapH, level, propIdx)),
         rooms: rooms.map((room, roomIdx) => parseRoom(room, mapW, mapH, level, roomIdx)),
     };
@@ -170,7 +185,7 @@ export function parseMapJson(json: string): MapData {
 
 /// Triggers a browser download of the given MapData as map.json.
 export function saveMapToJson(map: MapData) {
-    const json = JSON.stringify(map, null, 2);
+    const json = JSON.stringify(map, null);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

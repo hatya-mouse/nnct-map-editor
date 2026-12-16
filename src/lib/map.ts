@@ -27,6 +27,7 @@ export interface RoomData {
 export interface FloorData {
     level: number;
     tiles: TileType[];
+    tileColors: (string | null)[];
     props: MapProp[];
     rooms: RoomData[];
 }
@@ -39,9 +40,15 @@ export interface MapData {
 
 export const MIN_MAP_SIZE = 1;
 export const MAX_MAP_SIZE = 256;
+export const DEFAULT_TILE_COLOR = "#ffffff";
 
 const clampMapDimension = (value: number): number =>
     Math.min(MAX_MAP_SIZE, Math.max(MIN_MAP_SIZE, Math.trunc(value)));
+
+function resolveTileColor(tile: TileType, color?: string | null): string | null {
+    if (tile === TileType.Empty) return null;
+    return color ?? DEFAULT_TILE_COLOR;
+}
 
 function resizeFloorData(
     floor: FloorData,
@@ -51,18 +58,22 @@ function resizeFloorData(
     nextH: number,
 ): FloorData {
     const nextTiles = Array<TileType>(nextW * nextH).fill(TileType.Empty);
+    const nextTileColors = Array<string | null>(nextW * nextH).fill(null);
     const copyW = Math.min(oldW, nextW);
     const copyH = Math.min(oldH, nextH);
 
     for (let y = 0; y < copyH; y++) {
         for (let x = 0; x < copyW; x++) {
-            nextTiles[y * nextW + x] = floor.tiles[y * oldW + x] ?? TileType.Empty;
+            const oldIdx = y * oldW + x;
+            const nextIdx = y * nextW + x;
+            nextTiles[nextIdx] = floor.tiles[oldIdx] ?? TileType.Empty;
+            nextTileColors[nextIdx] = floor.tileColors[oldIdx] ?? null;
         }
     }
 
     const shrank = nextW < oldW || nextH < oldH;
     if (!shrank) {
-        return { ...floor, tiles: nextTiles };
+        return { ...floor, tiles: nextTiles, tileColors: nextTileColors };
     }
 
     const nextProps = floor.props.filter(
@@ -80,6 +91,7 @@ function resizeFloorData(
     return {
         ...floor,
         tiles: nextTiles,
+        tileColors: nextTileColors,
         props: nextProps,
         rooms: nextRooms,
     };
@@ -111,6 +123,7 @@ export function ensureFloor(map: MapData, level: number): MapData {
     const nextFloor: FloorData = {
         level,
         tiles: Array<TileType>(map.w * map.h).fill(TileType.Empty),
+        tileColors: Array<string | null>(map.w * map.h).fill(null),
         props: [],
         rooms: [],
     };
@@ -135,27 +148,33 @@ function updateFloor(
     };
 }
 
-/// Sets the tile at the specified coordinates on the given floor level.
+/// Sets the tile and its color at the specified coordinates on the given floor level.
+/// Empty tiles always clear the color to null; Floor/Wall default to DEFAULT_TILE_COLOR.
 export function setTile(
     map: MapData,
     level: number,
     x: number,
     y: number,
     tile: TileType,
+    color?: string | null,
 ): MapData {
     if (x < 0 || x >= map.w || y < 0 || y >= map.h) return map;
+    const nextColor = resolveTileColor(tile, color);
 
     return updateFloor(map, level, (floor) => {
         const idx = y * map.w + x;
-        if (floor.tiles[idx] === tile) return floor;
+        if (floor.tiles[idx] === tile && floor.tileColors[idx] === nextColor) return floor;
 
         const nextTiles = [...floor.tiles];
+        const nextTileColors = [...floor.tileColors];
         nextTiles[idx] = tile;
-        return { ...floor, tiles: nextTiles };
+        nextTileColors[idx] = nextColor;
+        return { ...floor, tiles: nextTiles, tileColors: nextTileColors };
     });
 }
 
-/// Sets all tiles within the inclusive rectangle [x1..x2] x [y1..y2] on the given floor level.
+/// Sets all tiles and their colors within the inclusive rectangle [x1..x2] x [y1..y2] on the given floor level.
+/// Empty tiles always clear the color to null; Floor/Wall default to DEFAULT_TILE_COLOR.
 export function setTileRect(
     map: MapData,
     level: number,
@@ -164,27 +183,31 @@ export function setTileRect(
     x2: number,
     y2: number,
     tile: TileType,
+    color?: string | null,
 ): MapData {
     const minX = Math.max(0, Math.min(x1, x2));
     const maxX = Math.min(map.w - 1, Math.max(x1, x2));
     const minY = Math.max(0, Math.min(y1, y2));
     const maxY = Math.min(map.h - 1, Math.max(y1, y2));
     if (minX > maxX || minY > maxY) return map;
+    const nextColor = resolveTileColor(tile, color);
 
     return updateFloor(map, level, (floor) => {
         let changed = false;
         const nextTiles = [...floor.tiles];
+        const nextTileColors = [...floor.tileColors];
         for (let y = minY; y <= maxY; y++) {
             for (let x = minX; x <= maxX; x++) {
                 const idx = y * map.w + x;
-                if (nextTiles[idx] !== tile) {
+                if (nextTiles[idx] !== tile || nextTileColors[idx] !== nextColor) {
                     nextTiles[idx] = tile;
+                    nextTileColors[idx] = nextColor;
                     changed = true;
                 }
             }
         }
 
-        return changed ? { ...floor, tiles: nextTiles } : floor;
+        return changed ? { ...floor, tiles: nextTiles, tileColors: nextTileColors } : floor;
     });
 }
 

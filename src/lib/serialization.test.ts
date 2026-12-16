@@ -12,12 +12,14 @@ describe("parseMapJson", () => {
                 {
                     level: 1,
                     tiles: [0, 1, 2, 0, 1, 2],
+                    tileColors: [null, "#ffffff", "#3f3f46", null, "#d4d4d8", "#ffffff"],
                     props: [{ id: "p1", assetId: "stairs", x: 1, y: 1, rotation: 2 }],
                     rooms: [{ id: "r1", name: "2F Room", x: 0, y: 0, w: 2, h: 2 }],
                 },
                 {
                     level: 0,
                     tiles: [1, 1, 1, 1, 1, 1],
+                    tileColors: ["#ffffff", "#ffffff", "#ffffff", "#ffffff", "#ffffff", "#ffffff"],
                     props: [],
                     rooms: [],
                 },
@@ -31,6 +33,7 @@ describe("parseMapJson", () => {
             parsed.floors.map((f) => f.level),
             [0, 1],
         );
+        assert.deepEqual(parsed.floors[1].tileColors, input.floors[0].tileColors);
         assert.deepEqual(parsed.floors[1].props, input.floors[0].props);
         assert.deepEqual(parsed.floors[1].rooms, input.floors[0].rooms);
     });
@@ -74,7 +77,7 @@ describe("parseMapJson", () => {
                     JSON.stringify({
                         w: 2,
                         h: 2,
-                        floors: [{ level: 0, tiles: [0, 1, 2, 99], props: [], rooms: [] }],
+                        floors: [{ level: 0, tiles: [0, 1, 2, 99], tileColors: [null, "#ffffff", "#ffffff", null], props: [], rooms: [] }],
                     }),
                 ),
             /Invalid tile value/,
@@ -85,9 +88,31 @@ describe("parseMapJson", () => {
                     JSON.stringify({
                         w: 2,
                         h: 2,
+                        floors: [{ level: 0, tiles: [0, 1, 2, 0], tileColors: [null, "#ffffff"], props: [], rooms: [] }],
+                    }),
+                ),
+            /Invalid tileColors array length/,
+        );
+        assert.throws(
+            () =>
+                parseMapJson(
+                    JSON.stringify({
+                        w: 2,
+                        h: 2,
+                        floors: [{ level: 0, tiles: [0, 1, 2, 0], tileColors: [null, "red", "#ffffff", null], props: [], rooms: [] }],
+                    }),
+                ),
+            /Invalid tileColor value/,
+        );
+        assert.throws(
+            () =>
+                parseMapJson(
+                    JSON.stringify({
+                        w: 2,
+                        h: 2,
                         floors: [
-                            { level: 0, tiles: [0, 0, 0, 0], props: [], rooms: [] },
-                            { level: 0, tiles: [1, 1, 1, 1], props: [], rooms: [] },
+                            { level: 0, tiles: [0, 0, 0, 0], tileColors: [null, null, null, null], props: [], rooms: [] },
+                            { level: 0, tiles: [1, 1, 1, 1], tileColors: ["#ffffff", "#ffffff", "#ffffff", "#ffffff"], props: [], rooms: [] },
                         ],
                     }),
                 ),
@@ -106,6 +131,7 @@ describe("parseMapJson", () => {
                             {
                                 level: 0,
                                 tiles: [0, 0, 0, 0],
+                                tileColors: [null, null, null, null],
                                 props: [{ id: "p1", assetId: "door", x: 2, y: 0, rotation: 0 }],
                                 rooms: [],
                             },
@@ -124,6 +150,7 @@ describe("parseMapJson", () => {
                             {
                                 level: 0,
                                 tiles: [0, 0, 0, 0],
+                                tileColors: [null, null, null, null],
                                 props: [{ id: "p1", assetId: "door", x: 0, y: 0, rotation: 4 }],
                                 rooms: [],
                             },
@@ -142,6 +169,7 @@ describe("parseMapJson", () => {
                             {
                                 level: 0,
                                 tiles: [0, 0, 0, 0],
+                                tileColors: [null, null, null, null],
                                 props: [],
                                 rooms: [{ id: "r1", name: "Room", x: 1, y: 0, w: 2, h: 1 }],
                             },
@@ -162,6 +190,7 @@ describe("loadMapFromJson", () => {
                 {
                     level: 0,
                     tiles: [TileType.Floor, TileType.Wall, TileType.Empty, TileType.Floor],
+                    tileColors: ["#ffffff", "#3f3f46", null, "#d4d4d8"],
                     props: [],
                     rooms: [],
                 },

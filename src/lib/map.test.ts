@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+    DEFAULT_TILE_COLOR,
     MAX_MAP_SIZE,
     MIN_MAP_SIZE,
     type MapData,
@@ -19,6 +20,9 @@ function createTestMap(w: number, h: number, levels: number[] = [1]): MapData {
             level,
             tiles: Array.from({ length: w * h }, (_, idx) =>
                 (idx + floorIdx) % 2 === 0 ? TileType.Floor : TileType.Wall,
+            ),
+            tileColors: Array.from({ length: w * h }, (_, idx) =>
+                (idx + floorIdx) % 2 === 0 ? "#d4d4d8" : "#3f3f46",
             ),
             props: [],
             rooms: [],
@@ -39,11 +43,18 @@ describe("resizeMap", () => {
             const orig = map.floors[i];
             const next = resized.floors[i];
             assert.equal(next.tiles.length, 12);
+            assert.equal(next.tileColors.length, 12);
             assert.deepEqual(next.tiles.slice(0, 4), [
                 orig.tiles[0],
                 orig.tiles[1],
                 TileType.Empty,
                 TileType.Empty,
+            ]);
+            assert.deepEqual(next.tileColors.slice(0, 4), [
+                orig.tileColors[0],
+                orig.tileColors[1],
+                null,
+                null,
             ]);
             assert.deepEqual(next.tiles.slice(4, 8), [
                 orig.tiles[2],
@@ -51,11 +62,23 @@ describe("resizeMap", () => {
                 TileType.Empty,
                 TileType.Empty,
             ]);
+            assert.deepEqual(next.tileColors.slice(4, 8), [
+                orig.tileColors[2],
+                orig.tileColors[3],
+                null,
+                null,
+            ]);
             assert.deepEqual(next.tiles.slice(8, 12), [
                 TileType.Empty,
                 TileType.Empty,
                 TileType.Empty,
                 TileType.Empty,
+            ]);
+            assert.deepEqual(next.tileColors.slice(8, 12), [
+                null,
+                null,
+                null,
+                null,
             ]);
         }
     });
@@ -94,6 +117,11 @@ describe("resizeMap", () => {
             base.floors[0].tiles[4], base.floors[0].tiles[5],
             base.floors[0].tiles[8], base.floors[0].tiles[9],
         ]);
+        assert.deepEqual(resized.floors[0].tileColors, [
+            base.floors[0].tileColors[0], base.floors[0].tileColors[1],
+            base.floors[0].tileColors[4], base.floors[0].tileColors[5],
+            base.floors[0].tileColors[8], base.floors[0].tileColors[9],
+        ]);
         assert.deepEqual(resized.floors[0].props, [
             { id: "p-inside", assetId: "door", x: 1, y: 1, rotation: 0 },
         ]);
@@ -118,11 +146,13 @@ describe("resizeMap", () => {
         assert.equal(minResized.w, MIN_MAP_SIZE);
         assert.equal(minResized.h, MIN_MAP_SIZE);
         assert.deepEqual(minResized.floors[0].tiles, [map.floors[0].tiles[0]]);
+        assert.deepEqual(minResized.floors[0].tileColors, [map.floors[0].tileColors[0]]);
 
         const maxResized = resizeMap(map, MAX_MAP_SIZE + 100, MAX_MAP_SIZE + 5);
         assert.equal(maxResized.w, MAX_MAP_SIZE);
         assert.equal(maxResized.h, MAX_MAP_SIZE);
         assert.equal(maxResized.floors[0].tiles.length, MAX_MAP_SIZE * MAX_MAP_SIZE);
+        assert.equal(maxResized.floors[0].tileColors.length, MAX_MAP_SIZE * MAX_MAP_SIZE);
     });
 });
 
@@ -133,14 +163,52 @@ describe("setTile and setTileRect", () => {
 
         assert.equal(withTile.floors[0], map.floors[0]);
         assert.equal(withTile.floors[1].tiles[1 * 3 + 1], TileType.Empty);
+        assert.equal(withTile.floors[1].tileColors[1 * 3 + 1], null);
         assert.equal(setTile(withTile, 2, 3, 0, TileType.Empty), withTile);
         assert.equal(setTile(withTile, 99, 0, 0, TileType.Empty), withTile);
 
         const withRect = setTileRect(withTile, 1, 1, 1, 5, 5, TileType.Empty);
         assert.equal(withRect.floors[1], withTile.floors[1]);
         assert.equal(withRect.floors[0].tiles[1 * 3 + 1], TileType.Empty);
+        assert.equal(withRect.floors[0].tileColors[1 * 3 + 1], null);
         assert.equal(withRect.floors[0].tiles[2 * 3 + 2], TileType.Empty);
+        assert.equal(withRect.floors[0].tileColors[2 * 3 + 2], null);
         assert.equal(withRect.floors[0].tiles[0], map.floors[0].tiles[0]);
+        assert.equal(withRect.floors[0].tileColors[0], map.floors[0].tileColors[0]);
+    });
+
+    it("defaults Floor and Wall colors to white, accepts explicit colors, and clears Empty colors", () => {
+        const emptyMap: MapData = {
+            w: 2,
+            h: 2,
+            floors: [{
+                level: 0,
+                tiles: Array(4).fill(TileType.Empty),
+                tileColors: Array(4).fill(null),
+                props: [],
+                rooms: [],
+            }],
+        };
+
+        const withDefaultFloor = setTile(emptyMap, 0, 0, 0, TileType.Floor);
+        assert.equal(withDefaultFloor.floors[0].tiles[0], TileType.Floor);
+        assert.equal(withDefaultFloor.floors[0].tileColors[0], DEFAULT_TILE_COLOR);
+        assert.equal(setTile(withDefaultFloor, 0, 0, 0, TileType.Floor), withDefaultFloor);
+
+        const withDefaultWall = setTile(withDefaultFloor, 0, 1, 0, TileType.Wall);
+        assert.equal(withDefaultWall.floors[0].tiles[1], TileType.Wall);
+        assert.equal(withDefaultWall.floors[0].tileColors[1], DEFAULT_TILE_COLOR);
+
+        const withExplicitColor = setTile(withDefaultWall, 0, 0, 0, TileType.Floor, "#c4a484");
+        assert.equal(withExplicitColor.floors[0].tileColors[0], "#c4a484");
+
+        const withColoredRect = setTileRect(withExplicitColor, 0, 0, 1, 1, 1, TileType.Wall);
+        assert.deepEqual(withColoredRect.floors[0].tiles.slice(2, 4), [TileType.Wall, TileType.Wall]);
+        assert.deepEqual(withColoredRect.floors[0].tileColors.slice(2, 4), [DEFAULT_TILE_COLOR, DEFAULT_TILE_COLOR]);
+
+        const cleared = setTile(withColoredRect, 0, 0, 0, TileType.Empty, "#123456");
+        assert.equal(cleared.floors[0].tiles[0], TileType.Empty);
+        assert.equal(cleared.floors[0].tileColors[0], null);
     });
 });
 
@@ -157,6 +225,7 @@ describe("ensureFloor", () => {
         assert.deepEqual(withSecond.floors[1], {
             level: 1,
             tiles: Array(6).fill(TileType.Empty),
+            tileColors: Array(6).fill(null),
             props: [],
             rooms: [],
         });
@@ -167,6 +236,7 @@ describe("ensureFloor", () => {
             [-1, 0, 1],
         );
         assert.equal(withBasement.floors[0].tiles.length, 6);
+        assert.equal(withBasement.floors[0].tileColors.length, 6);
     });
 
     it("returns the original map reference when the floor already exists or level is non-integer", () => {
