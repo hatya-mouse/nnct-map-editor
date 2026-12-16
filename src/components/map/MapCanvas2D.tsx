@@ -207,7 +207,7 @@ export default function MapCanvas2D({
             );
             ctx.restore();
         }
-    }, [floor, mapData.w, mapData.h, cellPx, activeRectPreview, activeTile, showRooms]);
+    }, [floor, selectedRoom, mapData.w, mapData.h, cellPx, activeRectPreview, activeTile, showRooms]);
 
     if (!floor) return null;
 
