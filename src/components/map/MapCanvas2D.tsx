@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MapData, TileType } from "@/lib/map";
+import { MapData, type RoomData, TileType } from "@/lib/map";
 
 export type DrawMode = "pen" | "rect" | "move" | "room";
 
@@ -14,12 +14,79 @@ const TILE_COLORS: Record<TileType, string> = {
     [TileType.Wall]: "#3f3f46",
 };
 
+const ROOM_STYLES = [
+    { fill: "rgba(59, 130, 246, 0.22)", stroke: "rgba(37, 99, 235, 0.9)" },
+    { fill: "rgba(16, 185, 129, 0.22)", stroke: "rgba(5, 150, 105, 0.9)" },
+    { fill: "rgba(245, 158, 11, 0.22)", stroke: "rgba(217, 119, 6, 0.9)" },
+    { fill: "rgba(168, 85, 247, 0.22)", stroke: "rgba(147, 51, 234, 0.9)" },
+    { fill: "rgba(244, 63, 94, 0.22)", stroke: "rgba(225, 29, 72, 0.9)" },
+    { fill: "rgba(6, 182, 212, 0.22)", stroke: "rgba(8, 145, 178, 0.9)" },
+] as const;
+
+// MARK: Room rendering
+
+function drawRooms(ctx: CanvasRenderingContext2D, rooms: RoomData[], cellPx: number) {
+    for (let i = 0; i < rooms.length; i++) {
+        const room = rooms[i];
+        const style = ROOM_STYLES[i % ROOM_STYLES.length];
+        const rx = room.x * cellPx;
+        const ry = room.y * cellPx;
+        const rw = room.w * cellPx;
+        const rh = room.h * cellPx;
+
+        ctx.save();
+        ctx.fillStyle = style.fill;
+        ctx.fillRect(rx, ry, rw, rh);
+
+        ctx.strokeStyle = style.stroke;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
+
+        const label = room.name.trim();
+        if (label && rw >= 20 && rh >= 14) {
+            ctx.beginPath();
+            ctx.rect(rx + 2, ry + 2, Math.max(0, rw - 4), Math.max(0, rh - 4));
+            ctx.clip();
+
+            const fontSize = Math.max(10, Math.min(14, Math.floor(Math.min(rw, rh) * 0.35)));
+            ctx.font = `600 ${fontSize}px sans-serif`;
+            const paddingX = 6;
+            const paddingY = 3;
+            const textWidth = ctx.measureText(label).width;
+            const maxPillW = Math.max(0, rw - 6);
+            const fitsCentered = textWidth + paddingX * 2 <= maxPillW;
+            const pillW = fitsCentered ? textWidth + paddingX * 2 : maxPillW;
+            const pillH = Math.min(rh - 6, fontSize + paddingY * 2);
+            const cx = rx + rw / 2;
+            const cy = ry + rh / 2;
+            const pillX = fitsCentered ? cx - pillW / 2 : rx + 3;
+            const pillY = cy - pillH / 2;
+
+            ctx.fillStyle = "rgba(24, 24, 27, 0.78)";
+            ctx.fillRect(pillX, pillY, pillW, pillH);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.textBaseline = "middle";
+            if (fitsCentered) {
+                ctx.textAlign = "center";
+                ctx.fillText(label, cx, cy);
+            } else {
+                ctx.textAlign = "left";
+                ctx.fillText(label, pillX + 3, cy);
+            }
+        }
+
+        ctx.restore();
+    }
+}
+
 export default function MapCanvas2D({
     mapData,
     level = 0,
     cellPx = 16,
     drawMode = "pen",
     activeTile = TileType.Floor,
+    showRooms = true,
     onPaint = () => { },
     onPaintRect = () => { },
 }: {
@@ -28,6 +95,7 @@ export default function MapCanvas2D({
     cellPx?: number;
     drawMode?: DrawMode;
     activeTile?: TileType;
+    showRooms?: boolean;
     onPaint?: (x: number, y: number) => void;
     onPaintRect?: (x1: number, y1: number, x2: number, y2: number) => void;
 }) {
@@ -40,6 +108,7 @@ export default function MapCanvas2D({
     const floor = mapData.floors.find((f) => f.level === level) ?? mapData.floors[0];
     const activeRectPreview = drawMode === "rect" || drawMode === "room" ? rectPreview : null;
 
+    // MARK: Canvas rendering
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas || !floor) return;
@@ -102,6 +171,10 @@ export default function MapCanvas2D({
             ctx.stroke();
         }
 
+        if (showRooms && floor.rooms.length > 0) {
+            drawRooms(ctx, floor.rooms, cellPx);
+        }
+
         if (activeRectPreview) {
             const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
             const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
@@ -126,10 +199,11 @@ export default function MapCanvas2D({
             );
             ctx.restore();
         }
-    }, [floor, mapData.w, mapData.h, cellPx, activeRectPreview, activeTile]);
+    }, [floor, mapData.w, mapData.h, cellPx, activeRectPreview, activeTile, showRooms]);
 
     if (!floor) return null;
 
+    // MARK: Pointer handling
     const getCellFromEvent = (e: React.PointerEvent<HTMLCanvasElement>): CellCoord => {
         const rect = e.currentTarget.getBoundingClientRect();
         const scaleX = e.currentTarget.width / rect.width;
@@ -211,6 +285,8 @@ export default function MapCanvas2D({
         rectDragRef.current = null;
         setRectPreview(null);
     };
+
+    // MARK: DOM
 
     return (
         <canvas

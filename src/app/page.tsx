@@ -1,13 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type WheelEvent } from "react";
-import { DownloadIcon, UploadIcon, HandIcon, MinusIcon, PencilIcon, PlusIcon, RotateCcwIcon, SquareIcon, CuboidIcon } from "lucide-react";
-import MapCanvas2D, { type DrawMode } from "../components/map/MapCanvas2D";
+import { useLayoutEffect, useRef, useState, type WheelEvent } from "react";
+import MapCanvas2D, { type DrawMode } from "@/components/map/MapCanvas2D";
+import MapEditorHeader from "@/components/map/MapEditorHeader";
 import { type MapData, TileType, addRoom, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
-import MapSizeInputs from "../components/map/MapSizeInputs";
 import { saveMapToJson, loadMapFromJson } from "@/lib/serialization";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 
 const DEFAULT_CELL_PX = 16;
 const MIN_CELL_PX = 4;
@@ -29,9 +26,9 @@ export default function Home() {
     const [floor, setFloor] = useState<number>(0);
     const [tool, setTool] = useState<TileType>(TileType.Floor);
     const [drawMode, setDrawMode] = useState<DrawMode>("pen");
+    const [showRooms, setShowRooms] = useState(true);
     const [cellPx, setCellPx] = useState(DEFAULT_CELL_PX);
     const viewportRef = useRef<HTMLDivElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
     const pendingZoomRef = useRef<{
         contentX: number;
         contentY: number;
@@ -60,11 +57,7 @@ export default function Home() {
         setMap((prev) => ensureFloor(prev, clamped));
     };
 
-    const handleLoadFile = async (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = "";
-        if (!file) return;
-
+    const handleLoadFile = async (file: File) => {
         try {
             const loaded = await loadMapFromJson(file);
             if (hasMapEdits(map) && !window.confirm("現在のマップへの変更は失われます。読み込みますか？")) {
@@ -165,147 +158,34 @@ export default function Home() {
 
     return (
         <main className="w-screen h-screen flex flex-col gap-0">
-            <header className="px-2 py-1 flex flex-row flex-wrap gap-2 items-center border-b bg-zinc-100">
-                <span className="text-sm font-medium">階数</span>
-
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Decrement Floor"
-                    disabled={floor <= MIN_FLOOR}
-                    onClick={() => changeFloor(floor - 1)}
-                >
-                    <MinusIcon aria-hidden />
-                </Button>
-                <span className="w-12 text-center text-sm tabular-nums">
-                    {(floor >= 0 ? floor + 1 : floor) ?? "-"}
-                </span>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Increment Floor"
-                    disabled={floor >= MAX_FLOOR}
-                    onClick={() => changeFloor(floor + 1)}
-                >
-                    <PlusIcon aria-hidden />
-                </Button>
-
-                <MapSizeInputs
-                    width={map.w}
-                    height={map.h}
-                    onResize={(nextW, nextH) => {
-                        setMap((prev) => resizeMap(prev, nextW, nextH));
-                    }}
-                />
-
-                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
-
-                <select
-                    value={tool}
-                    onChange={(e) => setTool(Number(e.target.value) as TileType)}
-                >
-                    <option value={TileType.Empty}>空白</option>
-                    <option value={TileType.Floor}>床</option>
-                    <option value={TileType.Wall}>壁</option>
-                </select>
-
-                <Button
-                    variant={drawMode === "pen" ? "default" : "outline"}
-                    size="default"
-                    aria-pressed={drawMode === "pen"}
-                    onClick={() => setDrawMode("pen")}
-                >
-                    <PencilIcon aria-hidden data-icon="inline-start" />
-                    ペン
-                </Button>
-                <Button
-                    variant={drawMode === "rect" ? "default" : "outline"}
-                    size="default"
-                    aria-pressed={drawMode === "rect"}
-                    onClick={() => setDrawMode("rect")}
-                >
-                    <SquareIcon aria-hidden data-icon="inline-start" />
-                    四角
-                </Button>
-                <Button
-                    variant={drawMode === "move" ? "default" : "outline"}
-                    size="default"
-                    aria-pressed={drawMode === "move"}
-                    onClick={() => setDrawMode("move")}
-                >
-                    <HandIcon aria-hidden data-icon="inline-start" />
-                    画面移動
-                </Button>
-                <Button
-                    variant={drawMode === "room" ? "default" : "outline"}
-                    size="default"
-                    aria-pressed={drawMode === "room"}
-                    onClick={() => setDrawMode("room")}
-                >
-                    <CuboidIcon aria-hidden data-icon="inline-start" />
-                    部屋
-                </Button>
-
-                <div className="flex-1" />
-
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Zoom out"
-                    disabled={cellPx <= MIN_CELL_PX}
-                    onClick={() => zoomTo(Math.round(cellPx / ZOOM_STEP_FACTOR))}
-                >
-                    <MinusIcon aria-hidden />
-                </Button>
-                <span className="w-12 text-center text-sm tabular-nums">
-                    {Math.round((cellPx / DEFAULT_CELL_PX) * 100)}%
-                </span>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Zoom in"
-                    disabled={cellPx >= MAX_CELL_PX}
-                    onClick={() => zoomTo(Math.round(cellPx * ZOOM_STEP_FACTOR))}
-                >
-                    <PlusIcon aria-hidden />
-                </Button>
-                <Button
-                    variant="outline"
-                    size="default"
-                    disabled={cellPx === DEFAULT_CELL_PX}
-                    onClick={() => zoomTo(DEFAULT_CELL_PX)}
-                >
-                    <RotateCcwIcon aria-hidden data-icon="inline-start" />
-                    ズームをリセット
-                </Button>
-                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
-                <Button
-                    variant="outline"
-                    size="default"
-                    onClick={() => {
-                        saveMapToJson(map);
-                    }}
-                >
-                    <DownloadIcon aria-hidden data-icon="inline-start" />
-                </Button>
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    className="hidden"
-                    onChange={handleLoadFile}
-                />
-                <Button
-                    variant="outline"
-                    size="default"
-                    aria-label="JSONを読み込む"
-                    onClick={() => {
-                        fileInputRef.current?.click();
-                    }}
-                >
-                    <UploadIcon aria-hidden data-icon="inline-start" />
-                </Button>
-            </header>
+            <MapEditorHeader
+                floor={floor}
+                minFloor={MIN_FLOOR}
+                maxFloor={MAX_FLOOR}
+                onFloorChange={changeFloor}
+                mapWidth={map.w}
+                mapHeight={map.h}
+                onResize={(nextW, nextH) => {
+                    setMap((prev) => resizeMap(prev, nextW, nextH));
+                }}
+                tool={tool}
+                onToolChange={setTool}
+                drawMode={drawMode}
+                onDrawModeChange={setDrawMode}
+                showRooms={showRooms}
+                onToggleShowRooms={() => setShowRooms((prev) => !prev)}
+                zoomPercent={Math.round((cellPx / DEFAULT_CELL_PX) * 100)}
+                canZoomOut={cellPx > MIN_CELL_PX}
+                canZoomIn={cellPx < MAX_CELL_PX}
+                canResetZoom={cellPx !== DEFAULT_CELL_PX}
+                onZoomOut={() => zoomTo(Math.round(cellPx / ZOOM_STEP_FACTOR))}
+                onZoomIn={() => zoomTo(Math.round(cellPx * ZOOM_STEP_FACTOR))}
+                onZoomReset={() => zoomTo(DEFAULT_CELL_PX)}
+                onExport={() => {
+                    saveMapToJson(map);
+                }}
+                onLoadFile={handleLoadFile}
+            />
 
             <div
                 ref={viewportRef}
@@ -323,6 +203,7 @@ export default function Home() {
                     cellPx={cellPx}
                     drawMode={drawMode}
                     activeTile={tool}
+                    showRooms={showRooms}
                     onPaint={addItem}
                     onPaintRect={addRect}
                 />

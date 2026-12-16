@@ -1,0 +1,236 @@
+"use client";
+
+import { useRef, type ChangeEvent } from "react";
+import {
+    CuboidIcon,
+    DownloadIcon,
+    EyeIcon,
+    EyeOffIcon,
+    HandIcon,
+    MinusIcon,
+    PencilIcon,
+    PlusIcon,
+    RotateCcwIcon,
+    SquareIcon,
+    UploadIcon,
+} from "lucide-react";
+import type { DrawMode } from "@/components/map/MapCanvas2D";
+import MapSizeInputs from "@/components/map/MapSizeInputs";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { TileType } from "@/lib/map";
+
+export interface MapEditorHeaderProps {
+    floor: number;
+    minFloor: number;
+    maxFloor: number;
+    onFloorChange: (nextFloor: number) => void;
+    mapWidth: number;
+    mapHeight: number;
+    onResize: (nextWidth: number, nextHeight: number) => void;
+    tool: TileType;
+    onToolChange: (nextTool: TileType) => void;
+    drawMode: DrawMode;
+    onDrawModeChange: (nextMode: DrawMode) => void;
+    showRooms: boolean;
+    onToggleShowRooms: () => void;
+    zoomPercent: number;
+    canZoomOut: boolean;
+    canZoomIn: boolean;
+    canResetZoom: boolean;
+    onZoomOut: () => void;
+    onZoomIn: () => void;
+    onZoomReset: () => void;
+    onExport: () => void;
+    onLoadFile: (file: File) => void;
+}
+
+const DRAW_MODE_BUTTONS = [
+    { mode: "pen", label: "ペン", Icon: PencilIcon },
+    { mode: "rect", label: "四角", Icon: SquareIcon },
+    { mode: "move", label: "画面移動", Icon: HandIcon },
+    { mode: "room", label: "部屋", Icon: CuboidIcon },
+] as const;
+
+export default function MapEditorHeader({
+    floor,
+    minFloor,
+    maxFloor,
+    onFloorChange,
+    mapWidth,
+    mapHeight,
+    onResize,
+    tool,
+    onToolChange,
+    drawMode,
+    onDrawModeChange,
+    showRooms,
+    onToggleShowRooms,
+    zoomPercent,
+    canZoomOut,
+    canZoomIn,
+    canResetZoom,
+    onZoomOut,
+    onZoomIn,
+    onZoomReset,
+    onExport,
+    onLoadFile,
+}: MapEditorHeaderProps) {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        onLoadFile(file);
+    };
+
+    return (
+        <header className="flex flex-col border-b bg-zinc-100">
+            <div className="px-2 py-1 flex flex-row flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">階数</span>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Decrement Floor"
+                        disabled={floor <= minFloor}
+                        onClick={() => onFloorChange(floor - 1)}
+                    >
+                        <MinusIcon aria-hidden />
+                    </Button>
+                    <span className="w-12 text-center text-sm tabular-nums">
+                        {floor >= 0 ? floor + 1 : floor}
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Increment Floor"
+                        disabled={floor >= maxFloor}
+                        onClick={() => onFloorChange(floor + 1)}
+                    >
+                        <PlusIcon aria-hidden />
+                    </Button>
+                </div>
+
+                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+
+                <div className="flex items-center gap-2">
+                    <MapSizeInputs
+                        width={mapWidth}
+                        height={mapHeight}
+                        onResize={onResize}
+                    />
+                </div>
+
+                <div className="flex-1" />
+
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Zoom out"
+                        disabled={!canZoomOut}
+                        onClick={onZoomOut}
+                    >
+                        <MinusIcon aria-hidden />
+                    </Button>
+                    <span className="w-12 text-center text-sm tabular-nums">
+                        {zoomPercent}%
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Zoom in"
+                        disabled={!canZoomIn}
+                        onClick={onZoomIn}
+                    >
+                        <PlusIcon aria-hidden />
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="default"
+                        disabled={!canResetZoom}
+                        onClick={onZoomReset}
+                    >
+                        <RotateCcwIcon aria-hidden data-icon="inline-start" />
+                        ズームをリセット
+                    </Button>
+                </div>
+
+                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="outline"
+                        size="default"
+                        aria-label="JSONを書き出す"
+                        onClick={onExport}
+                    >
+                        <DownloadIcon aria-hidden data-icon="inline-start" />
+                    </Button>
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        onChange={handleFileChange}
+                    />
+                    <Button
+                        variant="outline"
+                        size="default"
+                        aria-label="JSONを読み込む"
+                        onClick={() => {
+                            fileInputRef.current?.click();
+                        }}
+                    >
+                        <UploadIcon aria-hidden data-icon="inline-start" />
+                    </Button>
+                </div>
+            </div>
+
+            <Separator orientation="horizontal" />
+
+            <div className="px-2 py-1 flex flex-row flex-wrap items-center gap-2">
+                <select
+                    aria-label="タイル種別"
+                    value={tool}
+                    onChange={(e) => onToolChange(Number(e.target.value) as TileType)}
+                >
+                    <option value={TileType.Empty}>空白</option>
+                    <option value={TileType.Floor}>床</option>
+                    <option value={TileType.Wall}>壁</option>
+                </select>
+
+                {DRAW_MODE_BUTTONS.map(({ mode, label, Icon }) => (
+                    <Button
+                        key={mode}
+                        variant={drawMode === mode ? "default" : "outline"}
+                        size="default"
+                        aria-pressed={drawMode === mode}
+                        onClick={() => onDrawModeChange(mode)}
+                    >
+                        <Icon aria-hidden data-icon="inline-start" />
+                        {label}
+                    </Button>
+                ))}
+
+                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+
+                <Button
+                    variant={showRooms ? "default" : "outline"}
+                    size="default"
+                    aria-pressed={showRooms}
+                    onClick={onToggleShowRooms}
+                >
+                    {showRooms ? (
+                        <EyeIcon aria-hidden data-icon="inline-start" />
+                    ) : (
+                        <EyeOffIcon aria-hidden data-icon="inline-start" />
+                    )}
+                    部屋を表示
+                </Button>
+            </div>
+        </header>
+    );
+}
