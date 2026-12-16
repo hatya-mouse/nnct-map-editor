@@ -1,22 +1,23 @@
-import { MapData } from "@/lib/map";
+import { type MapData, type RoomData } from "@/lib/map";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { PencilLineIcon, TrashIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 export default function RoomList({ mapData, floor, selectedRoom, onSelectRoom, onRenameRoom, onRemoveRoom }: {
     mapData: MapData;
     floor: number;
-    selectedRoom: string | null
+    selectedRoom: string | null;
     onSelectRoom?: (roomId: string | null) => void;
     onRenameRoom?: (roomId: string, newName: string) => void;
     onRemoveRoom?: (roomId: string) => void;
 }) {
-    const [isRenaming, setIsRenaming] = useState(false);
+    const [renamingRoom, setRenamingRoom] = useState<RoomData | null>(null);
+    const [draftName, setDraftName] = useState("");
     const activeFloor = mapData.floors.find((f) => f.level === floor);
 
     if (!activeFloor) {
@@ -34,73 +35,102 @@ export default function RoomList({ mapData, floor, selectedRoom, onSelectRoom, o
         }
     };
 
-    const handleRenameRoom = (roomId: string) => {
-        const inputElement = document.getElementById("new-room-name") as HTMLInputElement;
-        const newName = inputElement.value.trim();
+    const openRenameDialog = (room: RoomData) => {
+        setRenamingRoom(room);
+        setDraftName(room.name);
+    };
+
+    const handleRenameSubmit = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!renamingRoom) return;
+
+        const newName = draftName.trim();
         if (!newName) return;
 
-        if (!onRenameRoom) return;
-        onRenameRoom(roomId, newName);
-
-        setIsRenaming(false);
+        onRenameRoom?.(renamingRoom.id, newName);
+        setRenamingRoom(null);
     };
 
     return (
-        <li className="flex flex-col w-xs">
-            {activeFloor.rooms.length === 0 ? (
-                <div className="p-4 text-gray-500">部屋がありません。</div>
-            ) : (
-                activeFloor.rooms.map((room) => (
-                    <ul key={room.id} className={`flex flex-col ${room.id === selectedRoom ? "bg-amber-200" : ""}`} onClick={() => onRoomClick(room.id)}>
-                        <div className="py-1 px-2 flex flex-row gap-2 items-center justify-between">
-                            {room.name}
+        <>
+            <ul className="flex flex-col w-xs">
+                {activeFloor.rooms.length === 0 ? (
+                    <li className="p-4 text-gray-500">部屋がありません。</li>
+                ) : (
+                    activeFloor.rooms.map((room) => (
+                        <li
+                            key={room.id}
+                            className={`flex flex-col ${room.id === selectedRoom ? "bg-amber-200" : ""}`}
+                            onClick={() => onRoomClick(room.id)}
+                        >
+                            <div className="py-1 px-2 flex flex-row gap-2 items-center justify-between">
+                                {room.name}
 
-                            <div className="flex flex-row gap-2 items-center">
-                                {/* Rename Button */}
-                                <Dialog open={isRenaming} onOpenChange={setIsRenaming}>
-                                    <form>
-                                        <DialogTrigger render={
-                                            <Button variant="ghost" size="icon">
-                                                <PencilLineIcon />
-                                            </Button>
-                                        } />
+                                <div className="flex flex-row gap-2 items-center">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`${room.name}の名前を変更`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            openRenameDialog(room);
+                                        }}
+                                    >
+                                        <PencilLineIcon />
+                                    </Button>
 
-                                        <DialogContent>
-                                            <DialogHeader>
-                                                <DialogTitle>部屋の名前を変更</DialogTitle>
-                                                <DialogDescription>新しい部屋の名前を入力してください。</DialogDescription>
-                                            </DialogHeader>
-                                            <FieldGroup>
-                                                <Field>
-                                                    <Label>新しい名前</Label>
-                                                    <Input id="new-room-name" name="new-room-name" defaultValue={room.name} />
-                                                </Field>
-                                            </FieldGroup>
-                                            <DialogFooter>
-                                                <DialogClose render={<Button variant="outline">キャンセル</Button>} />
-                                                <Button type="submit" onClick={(e) => {
-                                                    e.preventDefault();
-                                                    handleRenameRoom(room.id);
-                                                }}>
-                                                    変更
-                                                </Button>
-                                            </DialogFooter>
-                                        </DialogContent>
-                                    </form>
-                                </Dialog>
-
-                                <Button variant="ghost" size="icon" onClick={() => {
-                                    if (!onRemoveRoom) return;
-                                    onRemoveRoom(room.id);
-                                }}>
-                                    <TrashIcon />
-                                </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`${room.name}を削除`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onRemoveRoom?.(room.id);
+                                        }}
+                                    >
+                                        <TrashIcon />
+                                    </Button>
+                                </div>
                             </div>
-                        </div>
-                        <Separator orientation="horizontal" />
-                    </ul>
-                ))
-            )}
-        </li>
+                            <Separator orientation="horizontal" />
+                        </li>
+                    ))
+                )}
+            </ul>
+
+            <Dialog
+                open={renamingRoom !== null}
+                onOpenChange={(open) => {
+                    if (!open) setRenamingRoom(null);
+                }}
+            >
+                <DialogContent>
+                    <form onSubmit={handleRenameSubmit} className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>部屋の名前を変更</DialogTitle>
+                            <DialogDescription>新しい部屋の名前を入力してください。</DialogDescription>
+                        </DialogHeader>
+                        <FieldGroup>
+                            <Field>
+                                <Label htmlFor="new-room-name">新しい名前</Label>
+                                <Input
+                                    id="new-room-name"
+                                    name="new-room-name"
+                                    value={draftName}
+                                    onChange={(e) => setDraftName(e.target.value)}
+                                    autoFocus
+                                />
+                            </Field>
+                        </FieldGroup>
+                        <DialogFooter>
+                            <DialogClose render={<Button variant="outline">キャンセル</Button>} />
+                            <Button type="submit" disabled={!draftName.trim()}>
+                                変更
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }

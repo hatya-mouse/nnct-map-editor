@@ -183,8 +183,8 @@ export default function Home() {
                     floor={floor}
                     selectedRoom={selectedRoom}
                     onSelectRoom={setSelectedRoom}
-                    onRenameRoom={(room, newName) => setMap(renameRoom(map, floor, room, newName))}
-                    onRemoveRoom={(room) => setMap(removeRoom(map, floor, room))}
+                    onRenameRoom={(room, newName) => setMap((prev) => renameRoom(prev, floor, room, newName))}
+                    onRemoveRoom={(room) => setMap((prev) => removeRoom(prev, floor, room))}
                 />
 
                 <Separator orientation="vertical" />
