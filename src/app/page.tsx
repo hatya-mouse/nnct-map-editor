@@ -177,7 +177,7 @@ export default function Home() {
                 onLoadFile={handleLoadFile}
             />
 
-            <div className="flex flex-row gap-0">
+            <div className="flex-1 flex flex-row gap-0 overflow-auto min-h-0">
                 <RoomList
                     mapData={map}
                     floor={floor}
