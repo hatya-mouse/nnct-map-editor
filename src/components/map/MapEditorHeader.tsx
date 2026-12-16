@@ -21,12 +21,15 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { TileType } from "@/lib/map";
 import { DEFAULT_CELL_PX, MAX_CELL_PX, MAX_FLOOR, MIN_CELL_PX, MIN_FLOOR } from "@/lib/consts";
+import ColorPicker from "../ColorPicker";
 
 export interface MapEditorHeaderProps {
     sidebarShown: boolean;
     setSidebarShown: (shown: boolean) => void;
     floor: number;
     onFloorChange: (nextFloor: number) => void;
+    selectedColor: string;
+    setSelectedColor: (color: string) => void;
     mapWidth: number;
     mapHeight: number;
     onResize: (nextWidth: number, nextHeight: number) => void;
@@ -54,6 +57,8 @@ const DRAW_MODE_BUTTONS = [
 export default function MapEditorHeader({
     sidebarShown,
     setSidebarShown,
+    selectedColor,
+    setSelectedColor,
     floor,
     onFloorChange,
     mapWidth,
@@ -74,6 +79,7 @@ export default function MapEditorHeader({
 }: MapEditorHeaderProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const zoomPercent = Math.round((cellPx / DEFAULT_CELL_PX) * 100);
+    const shouldShowColorPicker = (drawMode === "pen" || drawMode === "rect") && (tool === TileType.Floor || tool === TileType.Wall);
 
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -209,6 +215,8 @@ export default function MapEditorHeader({
                     <option value={TileType.Floor}>床</option>
                     <option value={TileType.Wall}>壁</option>
                 </select>
+
+                {shouldShowColorPicker && <ColorPicker value={selectedColor} onChange={setSelectedColor} />}
 
                 {DRAW_MODE_BUTTONS.map(({ mode, label, Icon }) => (
                     <Button

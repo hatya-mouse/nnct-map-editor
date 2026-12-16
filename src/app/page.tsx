@@ -20,6 +20,7 @@ function hasMapEdits(map: MapData): boolean {
 export default function Home() {
     const [sidebarShown, setSidebarShown] = useState<boolean>(false);
     const [floor, setFloor] = useState<number>(0);
+    const [selectedColor, setSelectedColor] = useState<string>("#ffffff");
     const [tool, setTool] = useState<TileType>(TileType.Floor);
     const [drawMode, setDrawMode] = useState<DrawMode>("pen");
     const [showRooms, setShowRooms] = useState(true);
@@ -83,7 +84,7 @@ export default function Home() {
     const addRect = (x1: number, y1: number, x2: number, y2: number) => {
         if (!activeFloor) return;
         if (drawMode === "rect") {
-            setMap((prev) => setTileRect(prev, activeFloor.level, x1, y1, x2, y2, tool));
+            setMap((prev) => setTileRect(prev, activeFloor.level, x1, y1, x2, y2, tool, selectedColor));
         } else if (drawMode === "room") {
             setMap((prev) => addRoom(prev, activeFloor.level, x1, y1, x2, y2, "部屋"));
         }
@@ -158,6 +159,8 @@ export default function Home() {
             <MapEditorHeader
                 sidebarShown={sidebarShown}
                 setSidebarShown={setSidebarShown}
+                selectedColor={selectedColor}
+                setSelectedColor={setSelectedColor}
                 floor={floor}
                 onFloorChange={changeFloor}
                 mapWidth={map.w}
@@ -211,6 +214,7 @@ export default function Home() {
                         cellPx={cellPx}
                         drawMode={drawMode}
                         activeTile={tool}
+                        activeColor={selectedColor}
                         showRooms={showRooms}
                         selectedRoom={selectedRoom}
                         onPaint={addItem}
