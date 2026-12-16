@@ -6,6 +6,8 @@ import MapEditorHeader from "@/components/map/MapEditorHeader";
 import { type MapData, TileType, addRoom, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
 import { saveMapToJson, loadMapFromJson } from "@/lib/serialization";
 import { DEFAULT_CELL_PX, DEFAULT_MAP_SIZE, MAX_CELL_PX, MAX_FLOOR, MIN_CELL_PX, MIN_FLOOR, ZOOM_STEP_FACTOR } from "@/lib/consts";
+import RoomList from "@/components/RoomList";
+import { Separator } from "@base-ui/react";
 
 function hasMapEdits(map: MapData): boolean {
     if (map.w !== DEFAULT_MAP_SIZE || map.h !== DEFAULT_MAP_SIZE) return true;
@@ -21,6 +23,8 @@ export default function Home() {
     const [drawMode, setDrawMode] = useState<DrawMode>("pen");
     const [showRooms, setShowRooms] = useState(true);
     const [cellPx, setCellPx] = useState(DEFAULT_CELL_PX);
+    const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
+
     const viewportRef = useRef<HTMLDivElement>(null);
     const pendingZoomRef = useRef<{
         contentX: number;
@@ -173,27 +177,34 @@ export default function Home() {
                 onLoadFile={handleLoadFile}
             />
 
-            <div
-                ref={viewportRef}
-                onWheel={handleWheel}
-                onPointerDown={handlePanStart}
-                onPointerMove={handlePanMove}
-                onPointerUp={stopPanning}
-                onPointerCancel={stopPanning}
-                onLostPointerCapture={stopPanning}
-                className="min-h-0 flex-1 overflow-auto"
-            >
-                <MapCanvas2D
-                    mapData={map}
-                    level={floor}
-                    cellPx={cellPx}
-                    drawMode={drawMode}
-                    activeTile={tool}
-                    showRooms={showRooms}
-                    onPaint={addItem}
-                    onPaintRect={addRect}
-                />
+            <div className="flex flex-row gap-0">
+                <RoomList mapData={map} floor={floor} selectedRoom={selectedRoom} onRoomSelect={setSelectedRoom} />
+
+                <Separator orientation="vertical" />
+
+                <div
+                    ref={viewportRef}
+                    onWheel={handleWheel}
+                    onPointerDown={handlePanStart}
+                    onPointerMove={handlePanMove}
+                    onPointerUp={stopPanning}
+                    onPointerCancel={stopPanning}
+                    onLostPointerCapture={stopPanning}
+                    className="min-h-0 flex-1 overflow-auto"
+                >
+                    <MapCanvas2D
+                        mapData={map}
+                        level={floor}
+                        cellPx={cellPx}
+                        drawMode={drawMode}
+                        activeTile={tool}
+                        showRooms={showRooms}
+                        selectedRoom={selectedRoom}
+                        onPaint={addItem}
+                        onPaintRect={addRect}
+                    />
+                </div>
             </div>
-        </main>
+        </main >
     );
 }

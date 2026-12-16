@@ -25,59 +25,56 @@ const ROOM_STYLES = [
 
 // MARK: Room rendering
 
-function drawRooms(ctx: CanvasRenderingContext2D, rooms: RoomData[], cellPx: number) {
-    for (let i = 0; i < rooms.length; i++) {
-        const room = rooms[i];
-        const style = ROOM_STYLES[i % ROOM_STYLES.length];
-        const rx = room.x * cellPx;
-        const ry = room.y * cellPx;
-        const rw = room.w * cellPx;
-        const rh = room.h * cellPx;
+function drawRoom(ctx: CanvasRenderingContext2D, room: RoomData, cellPx: number, styleIndex: number) {
+    const style = ROOM_STYLES[styleIndex % ROOM_STYLES.length];
+    const rx = room.x * cellPx;
+    const ry = room.y * cellPx;
+    const rw = room.w * cellPx;
+    const rh = room.h * cellPx;
 
-        ctx.save();
-        ctx.fillStyle = style.fill;
-        ctx.fillRect(rx, ry, rw, rh);
+    ctx.save();
+    ctx.fillStyle = style.fill;
+    ctx.fillRect(rx, ry, rw, rh);
 
-        ctx.strokeStyle = style.stroke;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
+    ctx.strokeStyle = style.stroke;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
 
-        const label = room.name.trim();
-        if (label && rw >= 20 && rh >= 14) {
-            ctx.beginPath();
-            ctx.rect(rx + 2, ry + 2, Math.max(0, rw - 4), Math.max(0, rh - 4));
-            ctx.clip();
+    const label = room.name.trim();
+    if (label && rw >= 20 && rh >= 14) {
+        ctx.beginPath();
+        ctx.rect(rx + 2, ry + 2, Math.max(0, rw - 4), Math.max(0, rh - 4));
+        ctx.clip();
 
-            const fontSize = Math.max(10, Math.min(14, Math.floor(Math.min(rw, rh) * 0.35)));
-            ctx.font = `600 ${fontSize}px sans-serif`;
-            const paddingX = 6;
-            const paddingY = 3;
-            const textWidth = ctx.measureText(label).width;
-            const maxPillW = Math.max(0, rw - 6);
-            const fitsCentered = textWidth + paddingX * 2 <= maxPillW;
-            const pillW = fitsCentered ? textWidth + paddingX * 2 : maxPillW;
-            const pillH = Math.min(rh - 6, fontSize + paddingY * 2);
-            const cx = rx + rw / 2;
-            const cy = ry + rh / 2;
-            const pillX = fitsCentered ? cx - pillW / 2 : rx + 3;
-            const pillY = cy - pillH / 2;
+        const fontSize = Math.max(10, Math.min(14, Math.floor(Math.min(rw, rh) * 0.35)));
+        ctx.font = `600 ${fontSize}px sans-serif`;
+        const paddingX = 6;
+        const paddingY = 3;
+        const textWidth = ctx.measureText(label).width;
+        const maxPillW = Math.max(0, rw - 6);
+        const fitsCentered = textWidth + paddingX * 2 <= maxPillW;
+        const pillW = fitsCentered ? textWidth + paddingX * 2 : maxPillW;
+        const pillH = Math.min(rh - 6, fontSize + paddingY * 2);
+        const cx = rx + rw / 2;
+        const cy = ry + rh / 2;
+        const pillX = fitsCentered ? cx - pillW / 2 : rx + 3;
+        const pillY = cy - pillH / 2;
 
-            ctx.fillStyle = "rgba(24, 24, 27, 0.78)";
-            ctx.fillRect(pillX, pillY, pillW, pillH);
+        ctx.fillStyle = "rgba(24, 24, 27, 0.78)";
+        ctx.fillRect(pillX, pillY, pillW, pillH);
 
-            ctx.fillStyle = "#ffffff";
-            ctx.textBaseline = "middle";
-            if (fitsCentered) {
-                ctx.textAlign = "center";
-                ctx.fillText(label, cx, cy);
-            } else {
-                ctx.textAlign = "left";
-                ctx.fillText(label, pillX + 3, cy);
-            }
+        ctx.fillStyle = "#ffffff";
+        ctx.textBaseline = "middle";
+        if (fitsCentered) {
+            ctx.textAlign = "center";
+            ctx.fillText(label, cx, cy);
+        } else {
+            ctx.textAlign = "left";
+            ctx.fillText(label, pillX + 3, cy);
         }
-
-        ctx.restore();
     }
+
+    ctx.restore();
 }
 
 export default function MapCanvas2D({
@@ -87,6 +84,7 @@ export default function MapCanvas2D({
     drawMode = "pen",
     activeTile = TileType.Floor,
     showRooms = true,
+    selectedRoom = null,
     onPaint = () => { },
     onPaintRect = () => { },
 }: {
@@ -96,6 +94,7 @@ export default function MapCanvas2D({
     drawMode?: DrawMode;
     activeTile?: TileType;
     showRooms?: boolean;
+    selectedRoom?: string | null;
     onPaint?: (x: number, y: number) => void;
     onPaintRect?: (x1: number, y1: number, x2: number, y2: number) => void;
 }) {
@@ -172,7 +171,16 @@ export default function MapCanvas2D({
         }
 
         if (showRooms && floor.rooms.length > 0) {
-            drawRooms(ctx, floor.rooms, cellPx);
+            if (selectedRoom) {
+                const room = floor.rooms.find((room) => room.id === selectedRoom);
+                if (room) {
+                    drawRoom(ctx, room, cellPx, 0);
+                }
+            } else {
+                for (let i = 0; i < floor.rooms.length; i++) {
+                    drawRoom(ctx, floor.rooms[i], cellPx, i);
+                }
+            }
         }
 
         if (activeRectPreview) {
