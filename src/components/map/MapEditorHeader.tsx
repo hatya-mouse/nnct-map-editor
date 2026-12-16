@@ -11,6 +11,7 @@ import {
     PencilIcon,
     PlusIcon,
     RotateCcwIcon,
+    SidebarIcon,
     SquareIcon,
     UploadIcon,
 } from "lucide-react";
@@ -22,6 +23,8 @@ import { TileType } from "@/lib/map";
 import { DEFAULT_CELL_PX, MAX_CELL_PX, MAX_FLOOR, MIN_CELL_PX, MIN_FLOOR } from "@/lib/consts";
 
 export interface MapEditorHeaderProps {
+    sidebarShown: boolean;
+    setSidebarShown: (shown: boolean) => void;
     floor: number;
     onFloorChange: (nextFloor: number) => void;
     mapWidth: number;
@@ -49,6 +52,8 @@ const DRAW_MODE_BUTTONS = [
 ] as const;
 
 export default function MapEditorHeader({
+    sidebarShown,
+    setSidebarShown,
     floor,
     onFloorChange,
     mapWidth,
@@ -81,6 +86,17 @@ export default function MapEditorHeader({
         <header className="flex flex-col border-b bg-zinc-100">
             <div className="px-2 py-1 flex flex-row flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2">
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Toggle Sidebar"
+                        onClick={() => setSidebarShown(!sidebarShown)}
+                    >
+                        <SidebarIcon aria-hidden />
+                    </Button>
+
+                    <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+
                     <span className="text-sm font-medium">階数</span>
                     <Button
                         variant="outline"

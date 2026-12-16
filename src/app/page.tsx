@@ -18,6 +18,7 @@ function hasMapEdits(map: MapData): boolean {
 }
 
 export default function Home() {
+    const [sidebarShown, setSidebarShown] = useState<boolean>(false);
     const [floor, setFloor] = useState<number>(0);
     const [tool, setTool] = useState<TileType>(TileType.Floor);
     const [drawMode, setDrawMode] = useState<DrawMode>("pen");
@@ -154,6 +155,8 @@ export default function Home() {
     return (
         <main className="w-screen h-screen flex flex-col gap-0">
             <MapEditorHeader
+                sidebarShown={sidebarShown}
+                setSidebarShown={setSidebarShown}
                 floor={floor}
                 onFloorChange={changeFloor}
                 mapWidth={map.w}
@@ -178,16 +181,18 @@ export default function Home() {
             />
 
             <div className="flex-1 flex flex-row gap-0 overflow-auto min-h-0">
-                <RoomList
-                    mapData={map}
-                    floor={floor}
-                    selectedRoom={selectedRoom}
-                    onSelectRoom={setSelectedRoom}
-                    onRenameRoom={(room, newName) => setMap((prev) => renameRoom(prev, floor, room, newName))}
-                    onRemoveRoom={(room) => setMap((prev) => removeRoom(prev, floor, room))}
-                />
+                {sidebarShown && <>
+                    <RoomList
+                        mapData={map}
+                        floor={floor}
+                        selectedRoom={selectedRoom}
+                        onSelectRoom={setSelectedRoom}
+                        onRenameRoom={(room, newName) => setMap((prev) => renameRoom(prev, floor, room, newName))}
+                        onRemoveRoom={(room) => setMap((prev) => removeRoom(prev, floor, room))}
+                    />
 
-                <Separator orientation="vertical" />
+                    <Separator orientation="vertical" className="h-full" />
+                </>}
 
                 <div
                     ref={viewportRef}
