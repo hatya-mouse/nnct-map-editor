@@ -207,3 +207,26 @@ export function addRoom(map: MapData, level: number, x1: number, y1: number, x2:
         return { ...floor, rooms: [...floor.rooms, newRoom] };
     });
 }
+
+export function renameRoom(map: MapData, level: number, roomId: string, newName: string): MapData {
+    return updateFloor(map, level, (floor) => {
+        const roomIndex = floor.rooms.findIndex((room) => room.id === roomId);
+        // If the room is not found, return the original floor
+        if (roomIndex === -1) return floor;
+
+        // Change the name of the room at the found index
+        const nextRooms = [...floor.rooms];
+        nextRooms[roomIndex] = { ...nextRooms[roomIndex], name: newName };
+        return { ...floor, rooms: nextRooms };
+    });
+}
+
+export function removeRoom(map: MapData, level: number, roomId: string): MapData {
+    return updateFloor(map, level, (floor) => {
+        const otherRooms = floor.rooms.filter((room) => room.id !== roomId);
+        // If no rooms were removed, return the original floor
+        if (otherRooms.length === floor.rooms.length) return floor;
+
+        return { ...floor, rooms: otherRooms };
+    });
+}

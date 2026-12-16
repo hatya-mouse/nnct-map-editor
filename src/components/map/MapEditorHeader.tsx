@@ -134,7 +134,7 @@ export default function MapEditorHeader({
                         variant="outline"
                         size="icon"
                         aria-label="Zoom in"
-                        disabled={cellPx <= MAX_CELL_PX}
+                        disabled={cellPx >= MAX_CELL_PX}
                         onClick={onZoomIn}
                     >
                         <PlusIcon aria-hidden />

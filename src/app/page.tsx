@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type WheelEvent } from "react";
 import MapCanvas2D, { type DrawMode } from "@/components/map/MapCanvas2D";
 import MapEditorHeader from "@/components/map/MapEditorHeader";
-import { type MapData, TileType, addRoom, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
+import { type MapData, TileType, addRoom, ensureFloor, removeRoom, renameRoom, resizeMap, setTile, setTileRect } from "@/lib/map";
 import { saveMapToJson, loadMapFromJson } from "@/lib/serialization";
 import { DEFAULT_CELL_PX, DEFAULT_MAP_SIZE, MAX_CELL_PX, MAX_FLOOR, MIN_CELL_PX, MIN_FLOOR, ZOOM_STEP_FACTOR } from "@/lib/consts";
 import RoomList from "@/components/RoomList";
@@ -178,7 +178,14 @@ export default function Home() {
             />
 
             <div className="flex flex-row gap-0">
-                <RoomList mapData={map} floor={floor} selectedRoom={selectedRoom} onRoomSelect={setSelectedRoom} />
+                <RoomList
+                    mapData={map}
+                    floor={floor}
+                    selectedRoom={selectedRoom}
+                    onSelectRoom={setSelectedRoom}
+                    onRenameRoom={(room, newName) => setMap(renameRoom(map, floor, room, newName))}
+                    onRemoveRoom={(room) => setMap(removeRoom(map, floor, room))}
+                />
 
                 <Separator orientation="vertical" />
 
