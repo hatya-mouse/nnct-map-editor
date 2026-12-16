@@ -8,11 +8,7 @@ interface CellCoord {
     y: number;
 }
 
-const TILE_COLORS: Record<TileType, string> = {
-    [TileType.Empty]: "#1e1e1e",
-    [TileType.Floor]: "#d4d4d8",
-    [TileType.Wall]: "#3f3f46",
-};
+const EMPTY_COLOR = "#1e1e1e";
 
 const ROOM_STYLES = [
     { fill: "rgba(59, 130, 246, 0.22)", stroke: "rgba(37, 99, 235, 0.9)" },
@@ -83,6 +79,7 @@ export default function MapCanvas2D({
     cellPx = 16,
     drawMode = "pen",
     activeTile = TileType.Floor,
+    activeColor = "#ffffff",
     showRooms = true,
     selectedRoom = null,
     onPaint = () => { },
@@ -93,6 +90,7 @@ export default function MapCanvas2D({
     cellPx?: number;
     drawMode?: DrawMode;
     activeTile?: TileType;
+    activeColor?: string;
     showRooms?: boolean;
     selectedRoom?: string | null;
     onPaint?: (x: number, y: number) => void;
@@ -116,14 +114,17 @@ export default function MapCanvas2D({
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+        // Draw the tiles
         for (let y = 0; y < mapData.h; y++) {
             for (let x = 0; x < mapData.w; x++) {
-                const tile = floor.tiles[y * mapData.w + x] ?? TileType.Empty;
-                ctx.fillStyle = TILE_COLORS[tile];
+                const tileIndex = y * mapData.w + x;
+                const tileColor = floor.tileColors[tileIndex] ?? EMPTY_COLOR;
+                ctx.fillStyle = tileColor;
                 ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
             }
         }
 
+        // Draw the rect preview when in rect or room mode
         if (activeRectPreview) {
             const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
             const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
@@ -132,7 +133,8 @@ export default function MapCanvas2D({
 
             ctx.save();
             ctx.globalAlpha = 0.65;
-            ctx.fillStyle = TILE_COLORS[activeTile];
+            // Use activeColor for the preview fill, but use EMPTY_COLOR if the active tile is empty
+            ctx.fillStyle = activeTile === TileType.Empty ? EMPTY_COLOR : activeColor;
             ctx.fillRect(
                 minX * cellPx,
                 minY * cellPx,
