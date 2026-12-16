@@ -5,14 +5,7 @@ import MapCanvas2D, { type DrawMode } from "@/components/map/MapCanvas2D";
 import MapEditorHeader from "@/components/map/MapEditorHeader";
 import { type MapData, TileType, addRoom, ensureFloor, resizeMap, setTile, setTileRect } from "@/lib/map";
 import { saveMapToJson, loadMapFromJson } from "@/lib/serialization";
-
-const DEFAULT_CELL_PX = 16;
-const MIN_CELL_PX = 4;
-const MAX_CELL_PX = 96;
-const ZOOM_STEP_FACTOR = 1.25;
-const MIN_FLOOR = -10;
-const MAX_FLOOR = 9;
-const DEFAULT_MAP_SIZE = 16;
+import { DEFAULT_CELL_PX, DEFAULT_MAP_SIZE, MAX_CELL_PX, MAX_FLOOR, MIN_CELL_PX, MIN_FLOOR, ZOOM_STEP_FACTOR } from "@/lib/consts";
 
 function hasMapEdits(map: MapData): boolean {
     if (map.w !== DEFAULT_MAP_SIZE || map.h !== DEFAULT_MAP_SIZE) return true;
@@ -82,13 +75,11 @@ export default function Home() {
     };
 
     const addRect = (x1: number, y1: number, x2: number, y2: number) => {
-
         if (!activeFloor) return;
         if (drawMode === "rect") {
             setMap((prev) => setTileRect(prev, activeFloor.level, x1, y1, x2, y2, tool));
         } else if (drawMode === "room") {
-            const newRoomName = window.prompt("部屋の名前を入力してください。", "新しい部屋") ?? "Room";
-            setMap((prev) => addRoom(prev, activeFloor.level, x1, y1, x2, y2, newRoomName, newRoomName));
+            setMap((prev) => addRoom(prev, activeFloor.level, x1, y1, x2, y2, "部屋"));
         }
     };
 
@@ -160,8 +151,6 @@ export default function Home() {
         <main className="w-screen h-screen flex flex-col gap-0">
             <MapEditorHeader
                 floor={floor}
-                minFloor={MIN_FLOOR}
-                maxFloor={MAX_FLOOR}
                 onFloorChange={changeFloor}
                 mapWidth={map.w}
                 mapHeight={map.h}
@@ -174,10 +163,7 @@ export default function Home() {
                 onDrawModeChange={setDrawMode}
                 showRooms={showRooms}
                 onToggleShowRooms={() => setShowRooms((prev) => !prev)}
-                zoomPercent={Math.round((cellPx / DEFAULT_CELL_PX) * 100)}
-                canZoomOut={cellPx > MIN_CELL_PX}
-                canZoomIn={cellPx < MAX_CELL_PX}
-                canResetZoom={cellPx !== DEFAULT_CELL_PX}
+                cellPx={cellPx}
                 onZoomOut={() => zoomTo(Math.round(cellPx / ZOOM_STEP_FACTOR))}
                 onZoomIn={() => zoomTo(Math.round(cellPx * ZOOM_STEP_FACTOR))}
                 onZoomReset={() => zoomTo(DEFAULT_CELL_PX)}

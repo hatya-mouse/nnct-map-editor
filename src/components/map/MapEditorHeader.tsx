@@ -19,11 +19,10 @@ import MapSizeInputs from "@/components/map/MapSizeInputs";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { TileType } from "@/lib/map";
+import { DEFAULT_CELL_PX, MAX_CELL_PX, MAX_FLOOR, MIN_CELL_PX, MIN_FLOOR } from "@/lib/consts";
 
 export interface MapEditorHeaderProps {
     floor: number;
-    minFloor: number;
-    maxFloor: number;
     onFloorChange: (nextFloor: number) => void;
     mapWidth: number;
     mapHeight: number;
@@ -34,10 +33,7 @@ export interface MapEditorHeaderProps {
     onDrawModeChange: (nextMode: DrawMode) => void;
     showRooms: boolean;
     onToggleShowRooms: () => void;
-    zoomPercent: number;
-    canZoomOut: boolean;
-    canZoomIn: boolean;
-    canResetZoom: boolean;
+    cellPx: number;
     onZoomOut: () => void;
     onZoomIn: () => void;
     onZoomReset: () => void;
@@ -54,8 +50,6 @@ const DRAW_MODE_BUTTONS = [
 
 export default function MapEditorHeader({
     floor,
-    minFloor,
-    maxFloor,
     onFloorChange,
     mapWidth,
     mapHeight,
@@ -66,10 +60,7 @@ export default function MapEditorHeader({
     onDrawModeChange,
     showRooms,
     onToggleShowRooms,
-    zoomPercent,
-    canZoomOut,
-    canZoomIn,
-    canResetZoom,
+    cellPx,
     onZoomOut,
     onZoomIn,
     onZoomReset,
@@ -77,6 +68,7 @@ export default function MapEditorHeader({
     onLoadFile,
 }: MapEditorHeaderProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const zoomPercent = Math.round((cellPx / DEFAULT_CELL_PX) * 100);
 
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -94,7 +86,7 @@ export default function MapEditorHeader({
                         variant="outline"
                         size="icon"
                         aria-label="Decrement Floor"
-                        disabled={floor <= minFloor}
+                        disabled={floor <= MIN_FLOOR}
                         onClick={() => onFloorChange(floor - 1)}
                     >
                         <MinusIcon aria-hidden />
@@ -106,7 +98,7 @@ export default function MapEditorHeader({
                         variant="outline"
                         size="icon"
                         aria-label="Increment Floor"
-                        disabled={floor >= maxFloor}
+                        disabled={floor >= MAX_FLOOR}
                         onClick={() => onFloorChange(floor + 1)}
                     >
                         <PlusIcon aria-hidden />
@@ -130,7 +122,7 @@ export default function MapEditorHeader({
                         variant="outline"
                         size="icon"
                         aria-label="Zoom out"
-                        disabled={!canZoomOut}
+                        disabled={cellPx <= MIN_CELL_PX}
                         onClick={onZoomOut}
                     >
                         <MinusIcon aria-hidden />
@@ -142,7 +134,7 @@ export default function MapEditorHeader({
                         variant="outline"
                         size="icon"
                         aria-label="Zoom in"
-                        disabled={!canZoomIn}
+                        disabled={cellPx <= MAX_CELL_PX}
                         onClick={onZoomIn}
                     >
                         <PlusIcon aria-hidden />
@@ -150,7 +142,7 @@ export default function MapEditorHeader({
                     <Button
                         variant="outline"
                         size="default"
-                        disabled={!canResetZoom}
+                        disabled={cellPx === DEFAULT_CELL_PX}
                         onClick={onZoomReset}
                     >
                         <RotateCcwIcon aria-hidden data-icon="inline-start" />

@@ -188,7 +188,7 @@ export function setTileRect(
     });
 }
 
-export function addRoom(map: MapData, level: number, x1: number, y1: number, x2: number, y2: number, id: string, name: string): MapData {
+export function addRoom(map: MapData, level: number, x1: number, y1: number, x2: number, y2: number, name: string): MapData {
     return updateFloor(map, level, (floor) => {
         const minX = Math.max(0, Math.min(x1, x2));
         const maxX = Math.min(map.w - 1, Math.max(x1, x2));
@@ -197,7 +197,7 @@ export function addRoom(map: MapData, level: number, x1: number, y1: number, x2:
         if (minX > maxX || minY > maxY) return floor;
 
         const newRoom: RoomData = {
-            id,
+            id: crypto.randomUUID(),
             name,
             x: minX,
             y: minY,
