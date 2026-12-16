@@ -118,9 +118,24 @@ export default function MapCanvas2D({
         for (let y = 0; y < mapData.h; y++) {
             for (let x = 0; x < mapData.w; x++) {
                 const tileIndex = y * mapData.w + x;
+                const tile = floor.tiles[tileIndex];
                 const tileColor = floor.tileColors[tileIndex] ?? EMPTY_COLOR;
                 ctx.fillStyle = tileColor;
                 ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
+
+                if (tile === TileType.Wall && cellPx >= 8) {
+                    // Draw stroke for wall tiles to distinguish them from floor tiles
+                    const lineWidth = Math.max(2, Math.floor(cellPx * 0.15));
+                    ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
+                    ctx.lineWidth = lineWidth;
+                    // Shrink the rect by lineWidth to avoid overlapping with neighboring tiles
+                    ctx.strokeRect(
+                        x * cellPx + lineWidth * 0.5,
+                        y * cellPx + lineWidth * 0.5,
+                        cellPx - lineWidth,
+                        cellPx - lineWidth
+                    );
+                }
             }
         }
 
