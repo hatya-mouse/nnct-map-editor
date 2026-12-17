@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapData, type RoomData, TileType } from "@/lib/map";
 import drawTiles from "./mapRenderer";
 
-export type DrawMode = "pen" | "rect" | "move" | "room";
+export type DrawMode = "pen" | "rect" | "move" | "room" | "select";
 
 const EMPTY_COLOR = "#1e1e1e";
 
@@ -119,7 +119,7 @@ export default function MapCanvas2D({
         drawTiles(ctx, floor, mapData.w, mapData.h, cellPx, EMPTY_COLOR);
 
         // Draw the rect preview when in rect or room mode
-        if (activeRectPreview) {
+        if (activeRectPreview && (drawMode === "rect" || drawMode === "room")) {
             const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
             const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
             const minY = Math.min(activeRectPreview.start.y, activeRectPreview.end.y);
@@ -138,6 +138,7 @@ export default function MapCanvas2D({
             ctx.restore();
         }
 
+        // Draw grid lines
         for (let x = 0; x <= mapData.w; x++) {
             if (x % 4 === 0) {
                 ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
@@ -166,6 +167,7 @@ export default function MapCanvas2D({
             ctx.stroke();
         }
 
+        // Draw rooms if showRooms is true
         if (showRooms && floor.rooms.length > 0) {
             if (selectedRoom) {
                 const room = floor.rooms.find((room) => room.id === selectedRoom);
@@ -179,6 +181,8 @@ export default function MapCanvas2D({
             }
         }
 
+        // Draw the rect preview outline
+        // This is drawn after the rooms and grid lines so that it appears on top of them
         if (activeRectPreview) {
             const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
             const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
