@@ -31,6 +31,8 @@ export default function PreviewPage() {
         }
     };
 
+    const allowedFloors = map?.floors.map((f) => f.level) ?? [];
+
     if (!map) {
         return (
             <div className="w-screen h-screen flex flex-col">
@@ -46,7 +48,7 @@ export default function PreviewPage() {
 
     return (
         <div className="w-screen h-screen flex flex-col">
-            <PreviewHeader onLoadFile={handleLoadFile} />
+            <PreviewHeader floor={floor} allowedFloors={allowedFloors} onFloorChange={setFloor} onLoadFile={handleLoadFile} />
 
             <Canvas className="flex-1 overflow-auto min-h-0" camera={{ position: [5, 5, 5], fov: 50 }}>
                 <ambientLight intensity={0.6} />

@@ -10,9 +10,9 @@ export default function PreviewHeader({
     onFloorChange,
     onLoadFile
 }: {
-    floor?: number | null;
-    allowedFloors?: number[] | null;
-    onFloorChange?: (nextFloor: number) => void | null;
+    floor?: number | undefined;
+    allowedFloors?: number[] | undefined;
+    onFloorChange?: (nextFloor: number) => void | undefined;
     onLoadFile: (file: File) => void;
 }) {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -31,33 +31,34 @@ export default function PreviewHeader({
     };
 
     return (
-        <header className="flex flex-col px-2 py-1 items-center justify-between border-b bg-zinc-100">
-            {floor && allowedFloors && onFloorChange && <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">階数</span>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Decrement Floor"
-                    disabled={currentFloorIndex <= 0}
-                    onClick={() => onFloorChange(allowedFloors[currentFloorIndex - 1])}
-                >
-                    <MinusIcon aria-hidden />
-                </Button>
-                <span className="w-12 text-center text-sm tabular-nums">
-                    {floor >= 0 ? floor + 1 : floor}
-                </span>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="Increment Floor"
-                    disabled={currentFloorIndex >= allowedFloors.length - 1}
-                    onClick={() => onFloorChange(allowedFloors[currentFloorIndex + 1])}
-                >
-                    <PlusIcon aria-hidden />
-                </Button>
-            </div>}
+        <header className="flex flex-row px-2 py-1 items-center justify-between gap-2 border-b bg-zinc-100">
+            {(floor !== undefined && allowedFloors !== undefined && onFloorChange !== undefined)
+                ? <div className="flex flex-row items-center gap-2">
+                    <span className="text-sm font-medium">階数</span>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Decrement Floor"
+                        disabled={currentFloorIndex <= 0}
+                        onClick={() => onFloorChange(allowedFloors[currentFloorIndex - 1])}
+                    >
+                        <MinusIcon aria-hidden />
+                    </Button>
+                    <span className="w-12 text-center text-sm tabular-nums">
+                        {floor >= 0 ? floor + 1 : floor}
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Increment Floor"
+                        disabled={currentFloorIndex >= allowedFloors.length - 1}
+                        onClick={() => onFloorChange(allowedFloors[currentFloorIndex + 1])}
+                    >
+                        <PlusIcon aria-hidden />
+                    </Button>
+                </div> : <div></div>}
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-row items-center gap-2">
                 <input
                     ref={fileInputRef}
                     type="file"
