@@ -39,7 +39,7 @@ export interface MapData {
 }
 
 export const MIN_MAP_SIZE = 1;
-export const MAX_MAP_SIZE = 1024;
+export const MAX_MAP_SIZE = 512;
 export const DEFAULT_TILE_COLOR = "#ffffff";
 
 const clampMapDimension = (value: number): number =>
