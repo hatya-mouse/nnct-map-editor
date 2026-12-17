@@ -26,17 +26,6 @@ export default function Home() {
     const [showRooms, setShowRooms] = useState(true);
     const [cellPx, setCellPx] = useState(DEFAULT_CELL_PX);
     const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
-
-    const viewportRef = useRef<HTMLDivElement>(null);
-    const pendingZoomRef = useRef<{
-        contentX: number;
-        contentY: number;
-        anchorX: number;
-        anchorY: number;
-        previousCellPx: number;
-    } | null>(null);
-    const panRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
-
     const [map, setMap] = useState<MapData>({
         w: 16,
         h: 16,
@@ -48,6 +37,16 @@ export default function Home() {
             rooms: [],
         }],
     });
+
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const pendingZoomRef = useRef<{
+        contentX: number;
+        contentY: number;
+        anchorX: number;
+        anchorY: number;
+        previousCellPx: number;
+    } | null>(null);
+    const panRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
 
     const activeFloor = map.floors.find((f) => f.level === floor) ?? map.floors[0];
 
