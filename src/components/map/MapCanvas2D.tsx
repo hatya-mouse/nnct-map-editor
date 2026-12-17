@@ -244,7 +244,7 @@ export default function MapCanvas2D({
         // Do not accept right-clicks or other buttons
         if (e.button !== 0 || drawMode === "move") return;
 
-        if (drawMode === "rect" || drawMode === "room") {
+        if (drawMode === "rect" || drawMode === "room" || drawMode === "select") {
             const start = getCellFromEvent(e);
             if (!isInsideBounds(start)) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -260,7 +260,7 @@ export default function MapCanvas2D({
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-        if (drawMode === "rect" || drawMode === "room") {
+        if (drawMode === "rect" || drawMode === "room" || drawMode === "select") {
             const currentRect = rectDragRef.current;
             if (!currentRect) return;
             const nextEnd = clampCell(getCellFromEvent(e));

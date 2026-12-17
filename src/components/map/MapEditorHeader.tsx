@@ -52,6 +52,7 @@ const DRAW_MODE_BUTTONS = [
     { mode: "rect", label: "四角", Icon: SquareIcon },
     { mode: "move", label: "画面移動", Icon: HandIcon },
     { mode: "room", label: "部屋", Icon: CuboidIcon },
+    { mode: "select", label: "選択", Icon: CuboidIcon },
 ] as const;
 
 export default function MapEditorHeader({
