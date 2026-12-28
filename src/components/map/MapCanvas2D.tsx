@@ -1,77 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { MapData, type RoomData, TileType } from "@/lib/map";
-import drawTiles from "./mapRenderer";
+import { type MapData, TileType } from "@/lib/map";
+import { type SelectionRect, type TileClipboard, clipSelectionRect, createSelectionRect } from "@/lib/selection";
+import {
+    EMPTY_COLOR,
+    drawClipboardPreview,
+    drawGrid,
+    drawRectFillPreview,
+    drawRectOutline,
+    drawRooms,
+    drawTiles,
+} from "./mapRenderer";
 
 export type DrawMode = "pen" | "rect" | "move" | "room" | "select";
-
-const EMPTY_COLOR = "#1e1e1e";
 
 interface CellCoord {
     x: number;
     y: number;
-}
-
-const ROOM_STYLES = [
-    { fill: "rgba(59, 130, 246, 0.22)", stroke: "rgba(37, 99, 235, 0.9)" },
-    { fill: "rgba(16, 185, 129, 0.22)", stroke: "rgba(5, 150, 105, 0.9)" },
-    { fill: "rgba(245, 158, 11, 0.22)", stroke: "rgba(217, 119, 6, 0.9)" },
-    { fill: "rgba(168, 85, 247, 0.22)", stroke: "rgba(147, 51, 234, 0.9)" },
-    { fill: "rgba(244, 63, 94, 0.22)", stroke: "rgba(225, 29, 72, 0.9)" },
-    { fill: "rgba(6, 182, 212, 0.22)", stroke: "rgba(8, 145, 178, 0.9)" },
-] as const;
-
-// MARK: Room rendering
-
-function drawRoom(ctx: CanvasRenderingContext2D, room: RoomData, cellPx: number, styleIndex: number) {
-    const style = ROOM_STYLES[styleIndex % ROOM_STYLES.length];
-    const rx = room.x * cellPx;
-    const ry = room.y * cellPx;
-    const rw = room.w * cellPx;
-    const rh = room.h * cellPx;
-
-    ctx.save();
-    ctx.fillStyle = style.fill;
-    ctx.fillRect(rx, ry, rw, rh);
-
-    ctx.strokeStyle = style.stroke;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
-
-    const label = room.name.trim();
-    if (label && rw >= 20 && rh >= 14) {
-        ctx.beginPath();
-        ctx.rect(rx + 2, ry + 2, Math.max(0, rw - 4), Math.max(0, rh - 4));
-        ctx.clip();
-
-        const fontSize = Math.max(10, Math.min(14, Math.floor(Math.min(rw, rh) * 0.35)));
-        ctx.font = `600 ${fontSize}px sans-serif`;
-        const paddingX = 6;
-        const paddingY = 3;
-        const textWidth = ctx.measureText(label).width;
-        const maxPillW = Math.max(0, rw - 6);
-        const fitsCentered = textWidth + paddingX * 2 <= maxPillW;
-        const pillW = fitsCentered ? textWidth + paddingX * 2 : maxPillW;
-        const pillH = Math.min(rh - 6, fontSize + paddingY * 2);
-        const cx = rx + rw / 2;
-        const cy = ry + rh / 2;
-        const pillX = fitsCentered ? cx - pillW / 2 : rx + 3;
-        const pillY = cy - pillH / 2;
-
-        ctx.fillStyle = "rgba(24, 24, 27, 0.78)";
-        ctx.fillRect(pillX, pillY, pillW, pillH);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.textBaseline = "middle";
-        if (fitsCentered) {
-            ctx.textAlign = "center";
-            ctx.fillText(label, cx, cy);
-        } else {
-            ctx.textAlign = "left";
-            ctx.fillText(label, pillX + 3, cy);
-        }
-    }
-
-    ctx.restore();
 }
 
 export default function MapCanvas2D({
@@ -83,8 +27,13 @@ export default function MapCanvas2D({
     activeColor = "#ffffff",
     showRooms = true,
     selectedRoom = null,
+    selection = null,
+    clipboard = null,
+    isPasting = false,
     onPaint = () => { },
     onPaintRect = () => { },
+    onSelectionChange = () => { },
+    onPasteAt = () => { },
 }: {
     mapData: MapData;
     level?: number;
@@ -94,17 +43,30 @@ export default function MapCanvas2D({
     activeColor?: string;
     showRooms?: boolean;
     selectedRoom?: string | null;
+    selection?: SelectionRect | null;
+    clipboard?: TileClipboard | null;
+    isPasting?: boolean;
     onPaint?: (x: number, y: number) => void;
     onPaintRect?: (x1: number, y1: number, x2: number, y2: number) => void;
+    onSelectionChange?: (selection: SelectionRect | null) => void;
+    onPasteAt?: (x: number, y: number) => void;
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isDrawingRef = useRef(false);
     const lastCellRef = useRef<CellCoord | null>(null);
     const rectDragRef = useRef<{ start: CellCoord; end: CellCoord } | null>(null);
     const [rectPreview, setRectPreview] = useState<{ start: CellCoord; end: CellCoord } | null>(null);
+    const isPastePointerDownRef = useRef(false);
+    const pasteCellRef = useRef<CellCoord | null>(null);
+    const [pasteCell, setPasteCell] = useState<CellCoord | null>(null);
 
     const floor = mapData.floors.find((f) => f.level === level) ?? mapData.floors[0];
-    const activeRectPreview = drawMode === "rect" || drawMode === "room" ? rectPreview : null;
+    const isPasteActive = isPasting && clipboard !== null;
+    const activePasteCell = isPasteActive ? pasteCell : null;
+    const activeRectPreview =
+        !isPasteActive && (drawMode === "rect" || drawMode === "room" || drawMode === "select")
+            ? rectPreview
+            : null;
 
     // MARK: Canvas rendering
     useEffect(() => {
@@ -115,99 +77,53 @@ export default function MapCanvas2D({
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Draw the tiles
+        const previewRect: SelectionRect | null = activeRectPreview
+            ? {
+                x: Math.min(activeRectPreview.start.x, activeRectPreview.end.x),
+                y: Math.min(activeRectPreview.start.y, activeRectPreview.end.y),
+                w: Math.abs(activeRectPreview.end.x - activeRectPreview.start.x) + 1,
+                h: Math.abs(activeRectPreview.end.y - activeRectPreview.start.y) + 1,
+            }
+            : null;
+
         drawTiles(ctx, floor, mapData.w, mapData.h, cellPx, EMPTY_COLOR);
 
-        // Draw the rect preview when in rect or room mode
-        if (activeRectPreview && (drawMode === "rect" || drawMode === "room")) {
-            const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
-            const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
-            const minY = Math.min(activeRectPreview.start.y, activeRectPreview.end.y);
-            const maxY = Math.max(activeRectPreview.start.y, activeRectPreview.end.y);
-
-            ctx.save();
-            ctx.globalAlpha = 0.65;
-            // Use activeColor for the preview fill, but use EMPTY_COLOR if the active tile is empty
-            ctx.fillStyle = activeTile === TileType.Empty ? EMPTY_COLOR : activeColor;
-            ctx.fillRect(
-                minX * cellPx,
-                minY * cellPx,
-                (maxX - minX + 1) * cellPx,
-                (maxY - minY + 1) * cellPx,
+        if (isPasteActive && clipboard && activePasteCell) {
+            drawClipboardPreview(
+                ctx,
+                clipboard,
+                activePasteCell.x,
+                activePasteCell.y,
+                mapData.w,
+                mapData.h,
+                cellPx,
+                EMPTY_COLOR,
             );
-            ctx.restore();
+        } else if (previewRect && (drawMode === "rect" || drawMode === "room")) {
+            drawRectFillPreview(ctx, previewRect, cellPx, activeTile, activeColor, EMPTY_COLOR);
         }
 
-        // Draw grid lines
-        for (let x = 0; x <= mapData.w; x++) {
-            if (x % 4 === 0) {
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-                ctx.lineWidth = 2;
-            } else {
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-                ctx.lineWidth = 1;
-            }
-            ctx.beginPath();
-            ctx.moveTo(x * cellPx, 0);
-            ctx.lineTo(x * cellPx, mapData.h * cellPx);
-            ctx.stroke();
+        drawGrid(ctx, mapData.w, mapData.h, cellPx);
+
+        if (showRooms) {
+            drawRooms(ctx, floor.rooms, cellPx, selectedRoom);
         }
 
-        for (let y = 0; y <= mapData.h; y++) {
-            if (y % 4 === 0) {
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-                ctx.lineWidth = 2;
-            } else {
-                ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-                ctx.lineWidth = 1;
-            }
-            ctx.beginPath();
-            ctx.moveTo(0, y * cellPx);
-            ctx.lineTo(mapData.w * cellPx, y * cellPx);
-            ctx.stroke();
+        const pasteOutlineRect =
+            isPasteActive && clipboard && activePasteCell
+                ? clipSelectionRect(
+                    { x: activePasteCell.x, y: activePasteCell.y, w: clipboard.w, h: clipboard.h },
+                    mapData.w,
+                    mapData.h,
+                )
+                : null;
+        const outlineRect = isPasteActive
+            ? pasteOutlineRect
+            : (previewRect ?? (drawMode === "select" ? selection : null));
+        if (outlineRect) {
+            drawRectOutline(ctx, outlineRect, cellPx);
         }
-
-        // Draw rooms if showRooms is true
-        if (showRooms && floor.rooms.length > 0) {
-            if (selectedRoom) {
-                const room = floor.rooms.find((room) => room.id === selectedRoom);
-                if (room) {
-                    drawRoom(ctx, room, cellPx, 0);
-                }
-            } else {
-                for (let i = 0; i < floor.rooms.length; i++) {
-                    drawRoom(ctx, floor.rooms[i], cellPx, i);
-                }
-            }
-        }
-
-        // Draw the rect preview outline
-        // This is drawn after the rooms and grid lines so that it appears on top of them
-        if (activeRectPreview) {
-            const minX = Math.min(activeRectPreview.start.x, activeRectPreview.end.x);
-            const maxX = Math.max(activeRectPreview.start.x, activeRectPreview.end.x);
-            const minY = Math.min(activeRectPreview.start.y, activeRectPreview.end.y);
-            const maxY = Math.max(activeRectPreview.start.y, activeRectPreview.end.y);
-
-            ctx.save();
-            ctx.strokeStyle = "#3b82f6";
-            ctx.lineWidth = 2;
-            ctx.font = "14px sans-serif";
-            ctx.fillStyle = "#ffffff";
-            ctx.strokeRect(
-                minX * cellPx + 1,
-                minY * cellPx + 1,
-                (maxX - minX + 1) * cellPx - 2,
-                (maxY - minY + 1) * cellPx - 2,
-            );
-            ctx.fillText(
-                `${(maxX - minX) * 0.25 + 0.25}m x ${(maxY - minY) * 0.25 + 0.25}m`,
-                minX * cellPx + 4,
-                (maxY + 1) * cellPx - 4,
-            );
-            ctx.restore();
-        }
-    }, [floor, selectedRoom, mapData.w, mapData.h, cellPx, activeRectPreview, activeTile, showRooms]);
+    }, [floor, selectedRoom, mapData.w, mapData.h, cellPx, drawMode, activeRectPreview, selection, clipboard, isPasteActive, activePasteCell, activeTile, activeColor, showRooms]);
 
     if (!floor) return null;
 
@@ -240,9 +156,27 @@ export default function MapCanvas2D({
         onPaint(cell.x, cell.y);
     };
 
+    const updatePasteCell = (nextCell: CellCoord | null) => {
+        const prev = pasteCellRef.current;
+        if (prev?.x === nextCell?.x && prev?.y === nextCell?.y) return;
+        pasteCellRef.current = nextCell;
+        setPasteCell(nextCell);
+    };
+
     const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
         // Do not accept right-clicks or other buttons
-        if (e.button !== 0 || drawMode === "move") return;
+        if (e.button !== 0) return;
+
+        if (isPasteActive) {
+            const cell = getCellFromEvent(e);
+            if (!isInsideBounds(cell)) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            isPastePointerDownRef.current = true;
+            updatePasteCell(cell);
+            return;
+        }
+
+        if (drawMode === "move") return;
 
         if (drawMode === "rect" || drawMode === "room" || drawMode === "select") {
             const start = getCellFromEvent(e);
@@ -260,6 +194,20 @@ export default function MapCanvas2D({
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        if (isPasteActive) {
+            const rawCell = getCellFromEvent(e);
+            if (isPastePointerDownRef.current) {
+                updatePasteCell(clampCell(rawCell));
+            } else {
+                updatePasteCell(isInsideBounds(rawCell) ? rawCell : null);
+            }
+            return;
+        }
+
+        if (pasteCellRef.current !== null) {
+            updatePasteCell(null);
+        }
+
         if (drawMode === "rect" || drawMode === "room" || drawMode === "select") {
             const currentRect = rectDragRef.current;
             if (!currentRect) return;
@@ -276,26 +224,46 @@ export default function MapCanvas2D({
         emitCell(e);
     };
 
-    const finishDrawing = () => {
+    const finishDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        if (isPastePointerDownRef.current) {
+            isPastePointerDownRef.current = false;
+            const target = pasteCellRef.current ?? clampCell(getCellFromEvent(e));
+            onPasteAt(target.x, target.y);
+            if (e.pointerType === "touch") {
+                updatePasteCell(null);
+            }
+            return;
+        }
+
         if (rectDragRef.current) {
             const { start, end } = rectDragRef.current;
             rectDragRef.current = null;
             setRectPreview(null);
-            onPaintRect(start.x, start.y, end.x, end.y);
+            if (drawMode === "select") {
+                onSelectionChange(createSelectionRect(start.x, start.y, end.x, end.y, mapData.w, mapData.h));
+            } else {
+                onPaintRect(start.x, start.y, end.x, end.y);
+            }
         }
         isDrawingRef.current = false;
         lastCellRef.current = null;
     };
 
     const cancelDrawing = () => {
+        isPastePointerDownRef.current = false;
         isDrawingRef.current = false;
         lastCellRef.current = null;
         rectDragRef.current = null;
         setRectPreview(null);
     };
 
-    // MARK: DOM
+    const handlePointerLeave = () => {
+        if (!isPastePointerDownRef.current) {
+            updatePasteCell(null);
+        }
+    };
 
+    // MARK: DOM
     return (
         <canvas
             ref={canvasRef}
@@ -306,7 +274,8 @@ export default function MapCanvas2D({
             onPointerUp={finishDrawing}
             onPointerCancel={cancelDrawing}
             onLostPointerCapture={cancelDrawing}
-            className={`block touch-none border border-zinc-700 ${drawMode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
+            onPointerLeave={handlePointerLeave}
+            className={`block touch-none border border-zinc-700 ${!isPasteActive && drawMode === "move" ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
         />
     );
 }

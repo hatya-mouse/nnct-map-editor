@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { DrawMode } from "@/components/map/MapCanvas2D";
 import MapSizeInputs from "@/components/map/MapSizeInputs";
+import { SELECTION_ACTIONS, type SelectionActionId } from "@/components/map/selectionActions";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { TileType } from "@/lib/map";
@@ -37,6 +38,10 @@ export interface MapEditorHeaderProps {
     onToolChange: (nextTool: TileType) => void;
     drawMode: DrawMode;
     onDrawModeChange: (nextMode: DrawMode) => void;
+    canCopyOrCut: boolean;
+    canPaste: boolean;
+    isPasting: boolean;
+    onSelectionAction: (action: SelectionActionId) => void;
     showRooms: boolean;
     onToggleShowRooms: () => void;
     cellPx: number;
@@ -69,6 +74,10 @@ export default function MapEditorHeader({
     onToolChange,
     drawMode,
     onDrawModeChange,
+    canCopyOrCut,
+    canPaste,
+    isPasting,
+    onSelectionAction,
     showRooms,
     onToggleShowRooms,
     cellPx,
@@ -219,18 +228,42 @@ export default function MapEditorHeader({
 
                 {shouldShowColorPicker && <ColorPicker value={selectedColor} onChange={setSelectedColor} />}
 
-                {DRAW_MODE_BUTTONS.map(({ mode, label, Icon }) => (
-                    <Button
-                        key={mode}
-                        variant={drawMode === mode ? "default" : "outline"}
-                        size="default"
-                        aria-pressed={drawMode === mode}
-                        onClick={() => onDrawModeChange(mode)}
-                    >
-                        <Icon aria-hidden data-icon="inline-start" />
-                        {label}
-                    </Button>
-                ))}
+                {DRAW_MODE_BUTTONS.map(({ mode, label, Icon }) => {
+                    const isActive = !isPasting && drawMode === mode;
+                    return (
+                        <Button
+                            key={mode}
+                            variant={isActive ? "default" : "outline"}
+                            size="default"
+                            aria-pressed={isActive}
+                            onClick={() => onDrawModeChange(mode)}
+                        >
+                            <Icon aria-hidden data-icon="inline-start" />
+                            {label}
+                        </Button>
+                    );
+                })}
+
+                <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
+
+                {SELECTION_ACTIONS.map(({ id, label, Icon, shortcut }) => {
+                    const disabled = id === "paste" ? !canPaste : !canCopyOrCut;
+                    const pressed = id === "paste" ? isPasting : undefined;
+                    return (
+                        <Button
+                            key={id}
+                            variant={pressed ? "default" : "outline"}
+                            size="default"
+                            title={`${label} (${shortcut.display})`}
+                            aria-pressed={pressed}
+                            disabled={disabled}
+                            onClick={() => onSelectionAction(id)}
+                        >
+                            <Icon aria-hidden data-icon="inline-start" />
+                            {label}
+                        </Button>
+                    );
+                })}
 
                 <Separator orientation="vertical" className="mx-1 h-5 data-vertical:self-center" />
 
