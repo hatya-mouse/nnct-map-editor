@@ -15,7 +15,7 @@ A 2D grid-based map editor built with Next.js (App Router), React, and TypeScrip
 
 ### Core Architecture & Design Constraints
 - **Pure Grid Data Model**: Floor terrain uses a flat 1D array (`tiles: TileType[]`, length `w * h`, indexed via `z * w + x`). Keep `TileType` strictly limited to basic structural primitives (`Empty`, `Floor`, `Wall`).
-- **Grid Scale**: Each grid cell represents `0.25m × 0.25m` (`4 cells = 1.0m`, matching major grid lines every 4 cells; see `.agents/decisions/grid-cell-scale.md`).
+- **Grid Scale**: Each grid cell represents `0.25m × 0.25m` (`4 cells = 1.0m`, matching major grid lines every 4 cells; see `.agents/architecture/grid-cell-scale.md`).
 - **No Wall-Carving or Edge Graphs**: Do not implement dynamic wall-splitting, CSG carving, or vector edge graphs. Doors and windows are placed on `Floor` tiles (leaving gaps in `Wall` tiles) and rendered as standalone `MapProp` assets that include their own frames/sills.
 - **Plain Objects Over Classes**: Keep `MapData`, `FloorData`, `MapProp`, and `RoomData` as serializable plain TypeScript interfaces. Implement mutations as pure, immutable helper functions (e.g., `setTile(floor, x, z, tile)`) for clean React state updates and JSON serialization.
 - **Separation of Layers**:
@@ -149,5 +149,5 @@ You should take note of the architecture and your important decisions when it se
 
 - Documents written for agents are stored in `.agents/` directory.
 - Put notes for important decision in `.agents/decisions/`.
-- Put notes for architecture in `.agents/architecture/`.
+- Put notes for architecture and core specifications (e.g., grid scale, coordinate conventions) in `.agents/architecture/`.
 - When you need to create other type of notees, please ask the human developer where the note should beside.
